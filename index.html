@@ -83,6 +83,13 @@
   .toast.erreur { border-color:var(--rouge); }
   .toast.out { opacity:0; }
   @keyframes entre { from { transform:translateY(-12px); opacity:0; } }
+  #qr { position:fixed; bottom:96px; inset-inline-end:14px; z-index:1050; background:#fff; color:#0f172a;
+        border:0; border-radius:12px; padding:8px 8px 6px; text-align:center; cursor:zoom-in; font:inherit;
+        box-shadow:0 8px 24px rgba(0,0,0,.4); transition:transform .2s; transform-origin:bottom left; }
+  #qr[hidden], body.choix #qr { display:none; }
+  #qr img { display:block; width:110px; height:110px; image-rendering:pixelated; }
+  #qr small { display:block; font-size:.75rem; font-weight:700; line-height:1.3; }
+  #qr.grand { transform:scale(2.6); cursor:zoom-out; }
   .badge { background:#334155; color:#cbd5e1; border-radius:6px; padding:1px 6px; font-size:.8rem; }
 
   @media (max-width: 800px) {
@@ -93,6 +100,7 @@
     h1 { font-size:1.25rem; }
     .actions { gap:8px; padding:10px; }
     .btn { font-size:1rem; padding:12px 6px; }
+    #qr { display:none; }   /* sur mobile on est déjà sur la page */
   }
 </style>
 </head>
@@ -138,6 +146,11 @@
     <button id="envoyer" disabled>إرسال · Envoyer</button>
   </div>
 </div>
+
+<button id="qr" hidden title="Agrandir / réduire">
+  <img alt="QR code">
+  <small>📱 امسح للإبلاغ<br>Scanne pour signaler</small>
+</button>
 
 <div id="toasts"></div>
 
@@ -465,7 +478,22 @@ function toast(msg, cls = "") {
   setTimeout(() => d.remove(), 4200);
 }
 
+// ---------- QR code « Scanne pour signaler » ----------
+async function afficherQR() {
+  try {
+    const { toDataURL } = await import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm");
+    const url = location.origin + location.pathname;
+    const elQr = document.getElementById("qr");
+    elQr.querySelector("img").src = await toDataURL(url, { margin: 1, width: 220, errorCorrectionLevel: "M" });
+    elQr.hidden = false;
+    elQr.addEventListener("click", () => elQr.classList.toggle("grand"));
+  } catch (e) {
+    console.error("QR code :", e);   // pas bloquant : le reste de l'app fonctionne
+  }
+}
+
 charger();
+afficherQR();
 setInterval(majCartes, 60000);
 </script>
 </body>

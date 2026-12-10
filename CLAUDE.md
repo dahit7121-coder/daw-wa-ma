@@ -31,10 +31,10 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 - Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.
 - Presence (canal `salle`) : « N en ligne ».
 - Bouton « عادت ✅ · Rétabli » : signalement avec `retabli = true` (choix ⚡/💧 dans la barre). Les coupures avant le dernier rétabli ne comptent plus ; durée affichée (popup + notification) ; le bot 🤖 en envoie 1 sur 4.
+- QR code « Scanne pour signaler » (coin bas, desktop seulement, clic = agrandir) : généré dans la page avec `qrcode@1.5.4` (jsDelivr +esm, import dynamique), encode l'URL de la page.
 
 ## Idées si du temps reste (une à la fois)
 - Résumé IA via une Supabase Edge Function (clé IA côté serveur uniquement).
-- QR code « Scanne pour signaler » dans un coin.
 
 ## Règles de travail
 - Petits changements ciblés ; garder le style et la structure existants.
