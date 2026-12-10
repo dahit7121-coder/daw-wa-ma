@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ضوء وماء · Courant & Eau — Nouakchott</title>
+<meta name="description" content="Carte en direct des coupures d'électricité et d'eau à Nouakchott. خريطة حيّة لانقطاعات الكهرباء والماء في نواكشوط.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --fond:#0f172a; --carte:#1e293b; --texte:#f1f5f9; --doux:#94a3b8;
+          --elec:#f5b301; --eau:#1e88e5; --vert:#22c55e; --orange:#f97316; --rouge:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Tahoma, system-ui, sans-serif; background:var(--fond);
+         color:var(--texte); padding-bottom:96px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px;
+           padding:14px 18px; border-bottom:1px solid #334155; }
+  h1 { margin:0; font-size:1.5rem; }
+  h1 span { color:var(--doux); font-weight:400; font-size:1.1rem; }
+  header p { margin:4px 0 0; color:var(--doux); font-size:.95rem; }
+  .live { display:flex; align-items:center; gap:6px; background:var(--carte); padding:8px 12px;
+          border-radius:999px; white-space:nowrap; }
+  .live small { color:var(--doux); }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--vert); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 50% { opacity:.3; } }
+
+  main { display:grid; grid-template-columns: 340px 1fr; gap:14px; padding:14px; }
+  #map { height: calc(100vh - 210px); min-height:380px; border-radius:14px; }
+  aside { background:var(--carte); border-radius:14px; padding:14px; overflow-y:auto;
+          max-height: calc(100vh - 210px); }
+  aside h2 { margin:0 0 6px; font-size:1.05rem; }
+  aside h2 small { color:var(--doux); font-weight:400; }
+  .legende { color:var(--doux); font-size:.85rem; margin-bottom:10px; }
+  .carte { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;
+           background:#0f172a; color:var(--texte); border:0; border-inline-start:6px solid var(--vert);
+           border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; text-align:start;
+           font:inherit; transition:transform .15s; }
+  .carte:hover { transform:scale(1.02); }
+  .carte.orange { border-color:var(--orange); }
+  .carte.rouge { border-color:var(--rouge); }
+  .carte small { display:block; color:var(--doux); font-size:.8rem; }
+  .chiffres { text-align:end; white-space:nowrap; }
+  #total { color:var(--doux); font-size:.85rem; margin-top:6px; }
+
+  .actions { position:fixed; bottom:0; inset-inline:0; display:flex; gap:12px; padding:12px 14px;
+             background:rgba(15,23,42,.95); border-top:1px solid #334155; z-index:1000; }
+  .btn { flex:1; border:0; border-radius:14px; padding:14px; font:inherit; font-size:1.2rem;
+         font-weight:700; cursor:pointer; color:#0f172a; transition:transform .1s; }
+  .btn:active { transform:scale(.97); }
+  .btn small { display:block; font-size:.85rem; font-weight:500; }
+  .elec { background:var(--elec); }
+  .eau { background:var(--eau); color:#fff; }
+
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center;
+           justify-content:center; z-index:2000; padding:16px; }
+  #modal[hidden] { display:none; }
+  .boite { background:var(--carte); border-radius:16px; padding:18px; width:100%; max-width:420px; }
+  .boite h3 { margin:0 0 12px; }
+  #liste-quartiers { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #liste-quartiers button, #annuler { font:inherit; border:0; border-radius:10px; padding:10px;
+           background:#0f172a; color:var(--texte); cursor:pointer; }
+  #liste-quartiers button:hover { background:#334155; }
+  #liste-quartiers small { display:block; color:var(--doux); }
+  #annuler { width:100%; margin-top:12px; background:transparent; color:var(--doux); }
+
+  #toasts { position:fixed; top:14px; inset-inline-start:50%; transform:translateX(50%);
+            z-index:3000; display:flex; flex-direction:column; gap:8px; width:min(92vw,420px); }
+  .toast { background:var(--carte); border:1px solid #334155; padding:10px 14px; border-radius:12px;
+           box-shadow:0 8px 24px rgba(0,0,0,.4); animation:entre .3s; transition:opacity .5s; }
+  .toast.erreur { border-color:var(--rouge); }
+  .toast.out { opacity:0; }
+  @keyframes entre { from { transform:translateY(-12px); opacity:0; } }
+  .badge { background:#334155; color:#cbd5e1; border-radius:6px; padding:1px 6px; font-size:.8rem; }
+
+  @media (max-width: 800px) {
+    main { grid-template-columns:1fr; }
+    #map { height:55vh; }
+    aside { max-height:none; order:2; }
+    header { flex-wrap:wrap; }
+    h1 { font-size:1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>ضوء وماء ⚡💧 <span>· Courant & Eau</span></h1>
+    <p>أين انقطعت الكهرباء والماء الآن في نواكشوط؟ · Où sont les coupures en ce moment à Nouakchott ?</p>
+  </div>
+  <div class="live"><span class="dot"></span><b id="presence">1</b><small>متصل الآن · en ligne</small></div>
+</header>
+
+<main>
+  <aside>
+    <h2>المقاطعات · Moughataas <small>(آخر 3 ساعات · 3 dernières h)</small></h2>
+    <div class="legende">🟢 مستقر · stable &nbsp; 🟠 بلاغات · signalements &nbsp; 🔴 انقطاع · coupure</div>
+    <div id="cartes"></div>
+    <div id="total"></div>
+  </aside>
+  <div id="map" dir="ltr"></div>
+</main>
+
+<footer class="actions">
+  <button class="btn elec" data-type="electricite">⚡ لا كهرباء<small>Pas de courant</small></button>
+  <button class="btn eau" data-type="eau">💧 لا ماء<small>Pas d'eau</small></button>
+</footer>
+
+<div id="modal" hidden>
+  <div class="boite">
+    <h3 id="titre-modal">في أي حي؟ · Dans quel quartier ?</h3>
+    <div id="liste-quartiers"></div>
+    <button id="annuler">إلغاء · Annuler</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// ⬇️ Coller ici Project URL et la clé publishable/anon (Project Settings → API Keys)
+const SUPABASE_URL = "https://tlaqusgoowqhkfdaunry.supabase.co";
+const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn";
+
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const AR = { "Tevragh Zeina":"تفرغ زينة", "Ksar":"لكصر", "Teyarett":"تيارت", "Dar Naim":"دار النعيم",
+             "Toujounine":"توجنين", "Arafat":"عرفات", "El Mina":"الميناء", "Sebkha":"السبخة", "Riyad":"الرياض" };
+const COULEUR = { electricite:"#f5b301", eau:"#1e88e5" };
+const BORNES = { latMin:17.90, latMax:18.25, lngMin:-16.10, lngMax:-15.80 };
+const H = 36e5;
+
+let quartiers = [];
+let reports = [];
+const ids = new Set();
+let typeChoisi = null;
+
+// ---------- Carte ----------
+const map = L.map("map").setView([18.0858, -15.9785], 12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 18, attribution: "© OpenStreetMap"
+}).addTo(map);
+const couche = L.layerGroup().addTo(map);
+setTimeout(() => map.invalidateSize(), 300);
+
+const age = r => Date.now() - new Date(r.created_at).getTime();
+
+function depuis(r) {
+  const m = Math.round(age(r) / 6e4);
+  if (m < 1) return "الآن · à l'instant";
+  if (m < 60) return `منذ ${m} د · il y a ${m} min`;
+  const h = Math.round(m / 60);
+  return `منذ ${h} س · il y a ${h} h`;
+}
+
+function ajouterPoint(r, anime = false) {
+  const a = age(r);
+  const opacite = a < H ? 0.95 : a < 6 * H ? 0.7 : 0.4;
+  const m = L.circleMarker([r.lat, r.lng], {
+    radius: anime ? 4 : 8, color: "#fff", weight: 2,
+    fillColor: COULEUR[r.type], fillOpacity: opacite
+  }).addTo(couche);
+  m.bindPopup(
+    `<b>${r.type === "electricite" ? "⚡ لا كهرباء · Pas de courant" : "💧 لا ماء · Pas d'eau"}</b><br>` +
+    `${AR[r.quartier] || ""} · ${r.quartier}<br><small>${depuis(r)}</small>` +
+    (r.bot ? `<br><span class="badge">🤖 démo</span>` : "")
+  );
+  if (anime) {
+    let rad = 4, monte = true;
+    const t = setInterval(() => {
+      rad += monte ? 2 : -2;
+      if (rad >= 24) monte = false;
+      m.setRadius(rad);
+      if (!monte && rad <= 10) clearInterval(t);
+    }, 40);
+  }
+}
+
+// ---------- Cartes des moughataas ----------
+function majCartes() {
+  const stats = quartiers.map(q => {
+    const duQ = reports.filter(r => r.quartier === q.nom && age(r) < 24 * H);
+    const recent = duQ.filter(r => age(r) < 3 * H).length;
+    return {
+      q, recent,
+      elec: duQ.filter(r => r.type === "electricite").length,
+      eau: duQ.filter(r => r.type === "eau").length,
+      etat: recent >= 3 ? "rouge" : recent >= 1 ? "orange" : "vert"
+    };
+  }).sort((a, b) => b.recent - a.recent || (b.elec + b.eau) - (a.elec + a.eau));
+
+  document.getElementById("cartes").innerHTML = stats.map(s => `
+    <button class="carte ${s.etat}" data-q="${s.q.nom}">
+      <div><b>${AR[s.q.nom]}</b><small>${s.q.nom}</small></div>
+      <div class="chiffres">⚡ ${s.elec} · 💧 ${s.eau}<small>${s.recent} / 3h · ${s.elec + s.eau} / 24h</small></div>
+    </button>`).join("");
+
+  const total = reports.filter(r => age(r) < 24 * H).length;
+  document.getElementById("total").textContent = `${total} بلاغًا في آخر 24 ساعة · ${total} signalements en 24 h`;
+}
+
+document.getElementById("cartes").addEventListener("click", e => {
+  const b = e.target.closest(".carte");
+  if (!b) return;
+  const q = quartiers.find(x => x.nom === b.dataset.q);
+  if (q) map.flyTo([q.lat, q.lng], 14);
+});
+
+// ---------- Chargement ----------
+async function charger() {
+  if (SUPABASE_URL.includes("COLLE")) {
+    toast("⚠️ Ajoute SUPABASE_URL et SUPABASE_KEY dans index.html", "erreur");
+    return;
+  }
+  const hier = new Date(Date.now() - 24 * H).toISOString();
+  const [rq, rr] = await Promise.all([
+    db.from("quartiers").select("*"),
+    db.from("reports").select("*").gte("created_at", hier).order("created_at").limit(1000)
+  ]);
+  if (rq.error || rr.error) {
+    console.error(rq.error || rr.error);
+    toast("⚠️ Erreur Supabase : " + (rq.error || rr.error).message, "erreur");
+    return;
+  }
+  quartiers = rq.data;
+  reports = rr.data;
+  couche.clearLayers();
+  reports.forEach(r => { ids.add(r.id); ajouterPoint(r); });
+  majCartes();
+  remplirModal();
+}
+
+// ---------- Signaler ----------
+function remplirModal() {
+  document.getElementById("liste-quartiers").innerHTML = quartiers
+    .map(q => `<button data-q="${q.nom}">${AR[q.nom]}<small>${q.nom}</small></button>`).join("");
+}
+
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => {
+  typeChoisi = b.dataset.type;
+  document.getElementById("titre-modal").textContent = typeChoisi === "electricite"
+    ? "⚡ أين انقطعت الكهرباء؟ · Où est la coupure ?"
+    : "💧 أين انقطع الماء؟ · Où est la coupure d'eau ?";
+  document.getElementById("modal").hidden = false;
+}));
+
+document.getElementById("annuler").addEventListener("click", () => document.getElementById("modal").hidden = true);
+
+document.getElementById("liste-quartiers").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const q = quartiers.find(x => x.nom === b.dataset.q);
+  document.getElementById("modal").hidden = true;
+  if (q) envoyer(q);
+});
+
+function position(q) {
+  const centre = () => ({ lat: q.lat + (Math.random() - 0.5) * 0.01, lng: q.lng + (Math.random() - 0.5) * 0.01 });
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(centre());
+    navigator.geolocation.getCurrentPosition(p => {
+      const { latitude: lat, longitude: lng } = p.coords;
+      const dedans = lat >= BORNES.latMin && lat <= BORNES.latMax && lng >= BORNES.lngMin && lng <= BORNES.lngMax;
+      res(dedans ? { lat, lng } : centre());
+    }, () => res(centre()), { timeout: 5000, maximumAge: 60000 });
+  });
+}
+
+async function envoyer(q) {
+  const pos = await position(q);
+  const { error } = await db.from("reports").insert({ type: typeChoisi, quartier: q.nom, lat: pos.lat, lng: pos.lng });
+  if (error) { console.error(error); toast("⚠️ " + error.message, "erreur"); return; }
+  toast("✅ شكرًا! تم تسجيل بلاغك · Merci, signalement enregistré");
+  map.flyTo([pos.lat, pos.lng], 14);
+}
+
+// ---------- Realtime : nouveaux signalements ----------
+db.channel("signalements")
+  .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports" }, ({ new: r }) => {
+    if (ids.has(r.id)) return;
+    ids.add(r.id);
+    reports.push(r);
+    ajouterPoint(r, true);
+    majCartes();
+    toast(`${r.type === "electricite" ? "⚡" : "💧"} بلاغ جديد من ${AR[r.quartier]} · Nouveau signalement à ${r.quartier}${r.bot ? " 🤖" : ""}`);
+  })
+  .subscribe();
+
+// ---------- Presence : visiteurs en ligne ----------
+const salle = db.channel("salle", { config: { presence: { key: crypto.randomUUID() } } });
+salle
+  .on("presence", { event: "sync" }, () => {
+    document.getElementById("presence").textContent = Object.keys(salle.presenceState()).length;
+  })
+  .subscribe(async s => { if (s === "SUBSCRIBED") await salle.track({ depuis: Date.now() }); });
+
+// ---------- Notifications ----------
+function toast(msg, cls = "") {
+  const zone = document.getElementById("toasts");
+  while (zone.children.length >= 3) zone.firstChild.remove();
+  const d = document.createElement("div");
+  d.className = "toast " + cls;
+  d.textContent = msg;
+  zone.appendChild(d);
+  setTimeout(() => d.classList.add("out"), 3600);
+  setTimeout(() => d.remove(), 4200);
+}
+
+charger();
+setInterval(majCartes, 60000);
+</script>
+</body>
+</html>

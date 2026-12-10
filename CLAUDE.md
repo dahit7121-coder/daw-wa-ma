@@ -1,0 +1,42 @@
+# CLAUDE.md — ضوء وماء · Courant & Eau
+
+## Contexte
+Projet pour le **Supabase Builder Day Nouakchott** (90 min, solo). Les votes se font en ligne : chaque votant ouvre le lien Vercel **seul**. Il doit comprendre en 10 secondes et signaler en 5 secondes.
+
+## Le projet
+Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de Nouakchott. Deux boutons (⚡ / 💧) → choix du quartier → le signalement apparaît instantanément chez tous les visiteurs.
+
+## État actuel
+`index.html` est **déjà complet et fonctionnel**. Ne pas le réécrire : faire seulement les petites modifications demandées.
+
+## Stack (ne pas changer)
+- Un seul `index.html` (HTML + CSS + JS), `<script type="module">`, pas de framework, pas de build, pas de npm.
+- Leaflet 1.9.4 (unpkg, `L` global) + tuiles OpenStreetMap avec attribution.
+- `supabase-js` v2 en ESM : `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`
+- Clé publishable/anon dans la page (protégée par RLS). **Jamais** de clé `service_role` / secrète.
+- Page en `dir="rtl"`, la carte en `dir="ltr"`. Textes bilingues arabe · français.
+
+## Base de données (déjà créée, voir `supabase.sql`)
+- `reports` : `id`, `type` ('electricite' | 'eau'), `quartier`, `lat`, `lng`, `bot`, `created_at`.
+  - Contraintes : quartier dans la liste des 9, lat 17.90–18.25, lng −16.10 à −15.80.
+  - RLS : SELECT pour tous ; INSERT sans le champ `bot`. Pas d'UPDATE/DELETE.
+  - Realtime activé.
+- `quartiers` : `nom`, `lat`, `lng` (centres), lecture seule.
+- Cron `report-demo` : 1 signalement démo 🤖 toutes les 5 min ; supprime les signalements bot > 24 h.
+
+## Fonctionnalités en place
+- Carte : signalements des 24 dernières heures ; jaune ⚡ / bleu 💧 ; plus pâle quand ancien ; badge 🤖 démo.
+- Panneau des 9 moughataas : 🟢 0, 🟠 1–2, 🔴 ≥3 signalements sur 3 h ; triées par gravité ; clic = zoom.
+- Signaler : GPS si dans Nouakchott, sinon centre du quartier + petit décalage.
+- Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.
+- Presence (canal `salle`) : « N en ligne ».
+
+## Idées si du temps reste (une à la fois)
+- Bouton « عادت ✅ / Rétabli » (nouveau type ou table) pour mesurer la durée des coupures.
+- Résumé IA via une Supabase Edge Function (clé IA côté serveur uniquement).
+- QR code « Scanne pour signaler » dans un coin.
+
+## Règles de travail
+- Petits changements ciblés ; garder le style et la structure existants.
+- Gérer les erreurs Supabase (toast + `console.error`).
+- Tester avec Live Server ; après chaque étape qui marche, proposer commit + push.
