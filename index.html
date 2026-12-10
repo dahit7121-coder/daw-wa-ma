@@ -176,10 +176,19 @@ let typeChoisi = null;
 let retabliChoisi = false;
 
 // ---------- Carte ----------
-const map = L.map("map").setView([18.0858, -15.9785], 12);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 18, attribution: "© OpenStreetMap"
+const LIMITES = L.latLngBounds([BORNES.latMin, BORNES.lngMin], [BORNES.latMax, BORNES.lngMax]);
+const map = L.map("map", {
+  maxBounds: LIMITES.pad(0.05), maxBoundsViscosity: 1, minZoom: 11
+}).setView([18.0858, -15.9785], 12);
+const plan = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  maxZoom: 19, subdomains: "abcd", bounds: LIMITES.pad(0.5),
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
 }).addTo(map);
+const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19, maxNativeZoom: 18, bounds: LIMITES.pad(0.5),
+  attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, GIS User Community"
+});
+L.control.layers({ "🗺️ Plan": plan, "🛰️ Satellite": satellite }, null, { collapsed: false }).addTo(map);
 const couche = L.layerGroup().addTo(map);
 setTimeout(() => map.invalidateSize(), 300);
 

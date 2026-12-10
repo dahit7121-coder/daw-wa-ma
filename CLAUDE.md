@@ -11,7 +11,7 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 
 ## Stack (ne pas changer)
 - Un seul `index.html` (HTML + CSS + JS), `<script type="module">`, pas de framework, pas de build, pas de npm.
-- Leaflet 1.9.4 (unpkg, `L` global) + tuiles OpenStreetMap avec attribution.
+- Leaflet 1.9.4 (unpkg, `L` global). Fonds : CARTO Voyager (« 🗺️ Plan », par défaut) + Esri World Imagery (« 🛰️ Satellite »), contrôle de couches ; carte limitée aux bornes de Nouakchott (maxBounds, minZoom 11).
 - `supabase-js` v2 en ESM : `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`
 - Clé publishable/anon dans la page (protégée par RLS). **Jamais** de clé `service_role` / secrète.
 - Page en `dir="rtl"`, la carte en `dir="ltr"`. Textes bilingues arabe · français.
