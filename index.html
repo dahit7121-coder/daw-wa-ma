@@ -51,17 +51,24 @@
   .elec { background:var(--elec); }
   .eau { background:var(--eau); color:#fff; }
 
-  #modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center;
-           justify-content:center; z-index:2000; padding:16px; }
-  #modal[hidden] { display:none; }
-  .boite { background:var(--carte); border-radius:16px; padding:18px; width:100%; max-width:420px; }
-  .boite h3 { margin:0 0 12px; }
-  #liste-quartiers { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  #liste-quartiers button, #annuler { font:inherit; border:0; border-radius:10px; padding:10px;
-           background:#0f172a; color:var(--texte); cursor:pointer; }
-  #liste-quartiers button:hover { background:#334155; }
-  #liste-quartiers small { display:block; color:var(--doux); }
-  #annuler { width:100%; margin-top:12px; background:transparent; color:var(--doux); }
+  #choix { position:fixed; bottom:0; inset-inline:0; z-index:1100; background:rgba(15,23,42,.97);
+           border-top:2px solid var(--elec); padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  #choix[hidden] { display:none; }
+  #choix.eau { border-top-color:var(--eau); }
+  #choix h3 { margin:0; font-size:1.05rem; }
+  #coords { color:var(--doux); font-size:.85rem; }
+  .ligne { display:flex; flex-wrap:wrap; gap:8px; }
+  .ligne button, .ligne select { font:inherit; border:0; border-radius:10px; padding:10px 12px;
+           background:#334155; color:var(--texte); cursor:pointer; }
+  .ligne select { flex:1; min-width:150px; }
+  #envoyer { flex:1; background:var(--vert); color:#0f172a; font-weight:700; }
+  #envoyer:disabled { opacity:.4; cursor:not-allowed; }
+  #annuler { background:transparent; color:var(--doux); }
+  body.choix .actions { display:none; }
+  body.choix { padding-bottom:170px; }
+  body.choix #map { cursor:crosshair; outline:3px dashed var(--elec); outline-offset:-3px; }
+  body.choix.eau #map { outline-color:var(--eau); }
+  .repere { font-size:34px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
 
   #toasts { position:fixed; top:14px; inset-inline-start:50%; transform:translateX(50%);
             z-index:3000; display:flex; flex-direction:column; gap:8px; width:min(92vw,420px); }
@@ -106,11 +113,16 @@
   <button class="btn eau" data-type="eau">💧 لا ماء<small>Pas d'eau</small></button>
 </footer>
 
-<div id="modal" hidden>
-  <div class="boite">
-    <h3 id="titre-modal">في أي حي؟ · Dans quel quartier ?</h3>
-    <div id="liste-quartiers"></div>
+<div id="choix" hidden>
+  <h3 id="titre-choix"></h3>
+  <div id="coords"></div>
+  <div class="ligne">
+    <button id="gps">📍 موقعي · Ma position</button>
+    <select id="select-quartier" aria-label="Quartier"></select>
+  </div>
+  <div class="ligne">
     <button id="annuler">إلغاء · Annuler</button>
+    <button id="envoyer" disabled>إرسال · Envoyer</button>
   </div>
 </div>
 
@@ -121,7 +133,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 // ⬇️ Coller ici Project URL et la clé publishable/anon (Project Settings → API Keys)
 const SUPABASE_URL = "https://tlaqusgoowqhkfdaunry.supabase.co";
-const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn";
+const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn3";
 
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -228,51 +240,129 @@ async function charger() {
   couche.clearLayers();
   reports.forEach(r => { ids.add(r.id); ajouterPoint(r); });
   majCartes();
-  remplirModal();
+  remplirSelect();
 }
 
-// ---------- Signaler ----------
-function remplirModal() {
-  document.getElementById("liste-quartiers").innerHTML = quartiers
-    .map(q => `<button data-q="${q.nom}">${AR[q.nom]}<small>${q.nom}</small></button>`).join("");
+// ---------- Signaler : choisir l'endroit sur la carte ----------
+const elChoix = document.getElementById("choix");
+const elCoords = document.getElementById("coords");
+const elSelect = document.getElementById("select-quartier");
+const elEnvoyer = document.getElementById("envoyer");
+const elGps = document.getElementById("gps");
+const AIDE = "👆 المس الخريطة لتحديد المكان · Touchez la carte pour placer le repère";
+const TXT_GPS = "📍 موقعي · Ma position";
+let repere = null;   // marqueur déplaçable
+let point = null;    // dernier point valide { lat, lng }
+
+const dansNouakchott = (lat, lng) =>
+  lat >= BORNES.latMin && lat <= BORNES.latMax && lng >= BORNES.lngMin && lng <= BORNES.lngMax;
+
+function remplirSelect() {
+  elSelect.innerHTML = quartiers
+    .map(q => `<option value="${q.nom}">${AR[q.nom] || q.nom} · ${q.nom}</option>`).join("");
 }
 
-document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => {
-  typeChoisi = b.dataset.type;
-  document.getElementById("titre-modal").textContent = typeChoisi === "electricite"
+function plusProche(lat, lng) {
+  const k = Math.cos(lat * Math.PI / 180);
+  let best = null, dMin = Infinity;
+  for (const q of quartiers) {
+    const d = (q.lat - lat) ** 2 + ((q.lng - lng) * k) ** 2;
+    if (d < dMin) { dMin = d; best = q; }
+  }
+  return best;
+}
+
+const hors = () => toast("⛔ خارج نواكشوط · Point hors de Nouakchott", "erreur");
+
+function placer(lat, lng, precision) {
+  if (!dansNouakchott(lat, lng)) {
+    hors();
+    if (repere && point) repere.setLatLng(point);   // on remet le repère au dernier point valide
+    return false;
+  }
+  point = { lat, lng };
+  if (!repere) {
+    repere = L.marker([lat, lng], {
+      draggable: true, autoPan: true,
+      icon: L.divIcon({ className: "", html: '<div class="repere">📍</div>', iconSize: [34, 34], iconAnchor: [17, 32] })
+    }).addTo(map);
+    repere.on("dragend", () => { const p = repere.getLatLng(); placer(p.lat, p.lng); });
+  } else {
+    repere.setLatLng([lat, lng]);
+  }
+  const q = plusProche(lat, lng);
+  if (q) elSelect.value = q.nom;
+  elCoords.innerHTML = `📍 <bdi dir="ltr">${lat.toFixed(5)}, ${lng.toFixed(5)}` +
+    (precision ? ` ±${Math.round(precision)} m` : "") + `</bdi> · اسحب للتعديل · glissez pour ajuster`;
+  elEnvoyer.disabled = !elSelect.value;
+  return true;
+}
+
+function entrerChoix(type) {
+  if (typeChoisi) quitterChoix();
+  typeChoisi = type;
+  document.getElementById("titre-choix").textContent = type === "electricite"
     ? "⚡ أين انقطعت الكهرباء؟ · Où est la coupure ?"
     : "💧 أين انقطع الماء؟ · Où est la coupure d'eau ?";
-  document.getElementById("modal").hidden = false;
-}));
-
-document.getElementById("annuler").addEventListener("click", () => document.getElementById("modal").hidden = true);
-
-document.getElementById("liste-quartiers").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const q = quartiers.find(x => x.nom === b.dataset.q);
-  document.getElementById("modal").hidden = true;
-  if (q) envoyer(q);
-});
-
-function position(q) {
-  const centre = () => ({ lat: q.lat + (Math.random() - 0.5) * 0.01, lng: q.lng + (Math.random() - 0.5) * 0.01 });
-  return new Promise(res => {
-    if (!navigator.geolocation) return res(centre());
-    navigator.geolocation.getCurrentPosition(p => {
-      const { latitude: lat, longitude: lng } = p.coords;
-      const dedans = lat >= BORNES.latMin && lat <= BORNES.latMax && lng >= BORNES.lngMin && lng <= BORNES.lngMax;
-      res(dedans ? { lat, lng } : centre());
-    }, () => res(centre()), { timeout: 5000, maximumAge: 60000 });
-  });
+  elCoords.textContent = AIDE;
+  elChoix.classList.toggle("eau", type === "eau");
+  document.body.classList.add("choix");
+  document.body.classList.toggle("eau", type === "eau");
+  elChoix.hidden = false;
+  map.closePopup();
+  document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-async function envoyer(q) {
-  const pos = await position(q);
-  const { error } = await db.from("reports").insert({ type: typeChoisi, quartier: q.nom, lat: pos.lat, lng: pos.lng });
-  if (error) { console.error(error); toast("⚠️ " + error.message, "erreur"); return; }
+function quitterChoix() {
+  typeChoisi = null;
+  point = null;
+  if (repere) { repere.remove(); repere = null; }
+  elChoix.hidden = true;
+  elEnvoyer.disabled = true;
+  document.body.classList.remove("choix", "eau");
+}
+
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => entrerChoix(b.dataset.type)));
+map.on("click", e => { if (typeChoisi) placer(e.latlng.lat, e.latlng.lng); });
+
+elGps.addEventListener("click", () => {
+  if (!navigator.geolocation) { toast("⚠️ GPS indisponible", "erreur"); return; }
+  elGps.disabled = true;
+  elGps.textContent = "⏳ ...";
+  const fin = () => { elGps.disabled = false; elGps.textContent = TXT_GPS; };
+  navigator.geolocation.getCurrentPosition(p => {
+    fin();
+    if (!typeChoisi) return;
+    const { latitude: lat, longitude: lng, accuracy } = p.coords;
+    if (placer(lat, lng, accuracy)) map.flyTo([lat, lng], 16);
+  }, err => {
+    fin();
+    console.error(err);
+    toast("⚠️ تعذر تحديد الموقع · Position introuvable", "erreur");
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+});
+
+elSelect.addEventListener("change", () => { elEnvoyer.disabled = !point || !elSelect.value; });
+document.getElementById("annuler").addEventListener("click", quitterChoix);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && typeChoisi) quitterChoix(); });
+elEnvoyer.addEventListener("click", envoyer);
+
+async function envoyer() {
+  if (!point || !elSelect.value || !typeChoisi) return;
+  if (!dansNouakchott(point.lat, point.lng)) { hors(); return; }
+  elEnvoyer.disabled = true;
+  const pos = point;
+  const { error } = await db.from("reports")
+    .insert({ type: typeChoisi, quartier: elSelect.value, lat: pos.lat, lng: pos.lng });
+  if (error) {
+    console.error(error);
+    toast("⚠️ " + error.message, "erreur");
+    elEnvoyer.disabled = false;
+    return;
+  }
   toast("✅ شكرًا! تم تسجيل بلاغك · Merci, signalement enregistré");
-  map.flyTo([pos.lat, pos.lng], 14);
+  quitterChoix();
+  map.flyTo([pos.lat, pos.lng], 15);
 }
 
 // ---------- Realtime : nouveaux signalements ----------

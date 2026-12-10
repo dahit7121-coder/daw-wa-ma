@@ -27,7 +27,7 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 ## Fonctionnalités en place
 - Carte : signalements des 24 dernières heures ; jaune ⚡ / bleu 💧 ; plus pâle quand ancien ; badge 🤖 démo.
 - Panneau des 9 moughataas : 🟢 0, 🟠 1–2, 🔴 ≥3 signalements sur 3 h ; triées par gravité ; clic = zoom.
-- Signaler : GPS si dans Nouakchott, sinon centre du quartier + petit décalage.
+- Signaler : mode « choisir l'endroit » — clic sur la carte (repère déplaçable) ou bouton 📍 GPS haute précision ; quartier le plus proche pré-sélectionné dans un <select> ; barre en bas (Annuler / Envoyer) ; points hors bornes refusés.
 - Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.
 - Presence (canal `salle`) : « N en ligne ».
 
