@@ -17,7 +17,7 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 - Page en `dir="rtl"`, la carte en `dir="ltr"`. Textes bilingues arabe · français.
 
 ## Base de données (déjà créée, voir `supabase.sql`)
-- `reports` : `id`, `type` ('electricite' | 'eau'), `quartier`, `lat`, `lng`, `bot`, `created_at`.
+- `reports` : `id`, `type` ('electricite' | 'eau'), `quartier`, `lat`, `lng`, `bot`, `retabli`, `created_at`.
   - Contraintes : quartier dans la liste des 9, lat 17.90–18.25, lng −16.10 à −15.80.
   - RLS : SELECT pour tous ; INSERT sans le champ `bot`. Pas d'UPDATE/DELETE.
   - Realtime activé.
@@ -30,9 +30,9 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 - Signaler : mode « choisir l'endroit » — clic sur la carte (repère déplaçable) ou bouton 📍 GPS haute précision ; quartier le plus proche pré-sélectionné dans un <select> ; barre en bas (Annuler / Envoyer) ; points hors bornes refusés.
 - Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.
 - Presence (canal `salle`) : « N en ligne ».
+- Bouton « عادت ✅ · Rétabli » : signalement avec `retabli = true` (choix ⚡/💧 dans la barre). Les coupures avant le dernier rétabli ne comptent plus ; durée affichée (popup + notification) ; le bot 🤖 en envoie 1 sur 4.
 
 ## Idées si du temps reste (une à la fois)
-- Bouton « عادت ✅ / Rétabli » (nouveau type ou table) pour mesurer la durée des coupures.
 - Résumé IA via une Supabase Edge Function (clé IA côté serveur uniquement).
 - QR code « Scanne pour signaler » dans un coin.
 

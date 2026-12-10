@@ -14,6 +14,7 @@ create table reports (
   lat double precision not null check (lat between 17.90 and 18.25),
   lng double precision not null check (lng between -16.10 and -15.80),
   bot boolean not null default false,
+  retabli boolean not null default false,  -- ✅ "عادت · Rétabli" (fin de coupure)
   created_at timestamptz not null default now()
 );
 
@@ -56,3 +57,22 @@ from generate_series(1, 40), lateral (select * from quartiers order by random() 
 
 -- Avant une démo en salle (top 3) : couper la démo automatique
 -- select cron.unschedule('report-demo');
+
+-- ============================================================
+-- MIGRATION (base déjà créée) : bouton « عادت ✅ · Rétabli »
+-- Un rétabli = un signalement normal (type electricite/eau) avec retabli = true.
+-- RLS, Realtime et contraintes restent les mêmes.
+-- ============================================================
+alter table reports add column if not exists retabli boolean not null default false;
+
+-- Démo 🤖 : 1 fois sur 4, le bot annonce un rétabli (pour montrer les durées de coupure)
+create or replace function report_demo()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into reports (type, quartier, lat, lng, bot, retabli)
+  select (array['electricite','eau'])[1 + floor(random()*2)::int], nom,
+         lat + (random() - 0.5) * 0.012, lng + (random() - 0.5) * 0.012, true, random() < 0.25
+  from quartiers order by random() limit 1;
+  delete from reports where bot and created_at < now() - interval '24 hours';
+end $$;
+revoke execute on function report_demo() from public, anon, authenticated;
