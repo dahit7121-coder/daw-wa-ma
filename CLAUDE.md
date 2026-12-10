@@ -14,7 +14,7 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 - Leaflet 1.9.4 (unpkg, `L` global). Fonds : CARTO Voyager (« 🗺️ Plan », par défaut) + Esri World Imagery (« 🛰️ Satellite »), contrôle de couches ; carte limitée aux bornes de Nouakchott (maxBounds, minZoom 11).
 - `supabase-js` v2 en ESM : `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`
 - Clé publishable/anon dans la page (protégée par RLS). **Jamais** de clé `service_role` / secrète.
-- Page en `dir="rtl"`, la carte en `dir="ltr"`. Textes bilingues arabe · français.
+- Page en `dir="rtl"`, la carte en `dir="ltr"`. Textes bilingues arabe · français. Police Tajawal (Google Fonts).
 
 ## Base de données (déjà créée, voir `supabase.sql`)
 - `reports` : `id`, `type` ('electricite' | 'eau'), `quartier`, `lat`, `lng`, `bot`, `retabli`, `created_at`.
@@ -25,7 +25,8 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 - Cron `report-demo` : 1 signalement démo 🤖 toutes les 5 min ; supprime les signalements bot > 24 h.
 
 ## Fonctionnalités en place
-- Carte : signalements des 24 dernières heures ; jaune ⚡ / bleu 💧 ; plus pâle quand ancien ; badge 🤖 démo.
+- Carte : signalements des 24 dernières heures en repères ronds avec emoji (`L.divIcon`, classe `.pin`) : jaune ⚡ / bleu 💧 / vert ✅ ; plus pâle quand ancien ; onde animée sur les nouveaux ; badge 🤖 démo.
+- En-tête : logo ⚡💧 en dégradé + compteurs ⚡/💧 des coupures sur 24 h (`#n-elec`, `#n-eau`, mis à jour dans `majCartes`).
 - Panneau des 9 moughataas : 🟢 0, 🟠 1–2, 🔴 ≥3 signalements sur 3 h ; triées par gravité ; clic = zoom.
 - Signaler : mode « choisir l'endroit » — clic sur la carte (repère déplaçable) ou bouton 📍 GPS haute précision ; quartier le plus proche pré-sélectionné dans un <select> ; barre en bas (Annuler / Envoyer) ; points hors bornes refusés.
 - Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.

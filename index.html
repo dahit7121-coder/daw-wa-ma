@@ -5,37 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ضوء وماء · Courant & Eau — Nouakchott</title>
 <meta name="description" content="Carte en direct des coupures d'électricité et d'eau à Nouakchott. خريطة حيّة لانقطاعات الكهرباء والماء في نواكشوط.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   :root { --fond:#0f172a; --carte:#1e293b; --texte:#f1f5f9; --doux:#94a3b8;
-          --elec:#f5b301; --eau:#1e88e5; --vert:#22c55e; --orange:#f97316; --rouge:#ef4444; }
+          --elec:#f5b301; --eau:#1e88e5; --vert:#22c55e; --orange:#f97316; --rouge:#ef4444;
+          --r:20px; --ombre:0 12px 32px -12px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.18); }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI", Tahoma, system-ui, sans-serif; background:var(--fond);
-         color:var(--texte); padding-bottom:96px; }
-  header { display:flex; justify-content:space-between; align-items:center; gap:12px;
-           padding:14px 18px; border-bottom:1px solid #334155; }
-  h1 { margin:0; font-size:1.5rem; }
-  h1 span { color:var(--doux); font-weight:400; font-size:1.1rem; }
-  header p { margin:4px 0 0; color:var(--doux); font-size:.95rem; }
-  .live { display:flex; align-items:center; gap:6px; background:var(--carte); padding:8px 12px;
-          border-radius:999px; white-space:nowrap; }
+  body { margin:0; font-family: "Tajawal", "Segoe UI", Tahoma, system-ui, sans-serif; background:var(--fond);
+         background-image:radial-gradient(circle at 15% -10%, rgba(245,179,1,.10), transparent 40%),
+                          radial-gradient(circle at 85% -10%, rgba(30,136,229,.12), transparent 40%);
+         color:var(--texte); padding-bottom:100px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+           padding:14px 18px; }
+  .marque { display:flex; align-items:center; gap:12px; }
+  .logo { flex:none; width:54px; height:54px; border-radius:18px; display:grid; place-items:center;
+          font-size:1.5rem; letter-spacing:-4px; background:linear-gradient(135deg, var(--elec), var(--eau));
+          box-shadow:0 10px 24px -8px rgba(30,136,229,.6), inset 0 1px 0 rgba(255,255,255,.35); }
+  h1 { margin:0; font-size:1.6rem; font-weight:800; }
+  h1 span { color:var(--doux); font-weight:500; font-size:1.1rem; }
+  header p { margin:2px 0 0; color:var(--doux); font-size:.95rem; }
+  .droite { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .cpt { display:flex; align-items:baseline; gap:6px; padding:8px 14px; border-radius:999px;
+         background:var(--carte); box-shadow:var(--ombre); white-space:nowrap; }
+  .cpt b { font-size:1.25rem; font-weight:800; }
+  .cpt small { color:var(--doux); }
+  .cpt.elec b { color:var(--elec); }
+  .cpt.eau b { color:#60a5fa; }
+  .live { display:flex; align-items:center; gap:6px; background:var(--carte); padding:8px 14px;
+          border-radius:999px; white-space:nowrap; box-shadow:var(--ombre); }
   .live small { color:var(--doux); }
   .dot { width:10px; height:10px; border-radius:50%; background:var(--vert); animation:pulse 1.5s infinite; }
   @keyframes pulse { 50% { opacity:.3; } }
 
   main { display:grid; grid-template-columns: 340px 1fr; gap:14px; padding:14px; }
-  #map { height: calc(100vh - 210px); min-height:380px; border-radius:14px; }
-  aside { background:var(--carte); border-radius:14px; padding:14px; overflow-y:auto;
-          max-height: calc(100vh - 210px); }
-  aside h2 { margin:0 0 6px; font-size:1.05rem; }
+  #map { height: calc(100vh - 210px); min-height:380px; border-radius:var(--r); box-shadow:var(--ombre); }
+  aside { background:var(--carte); border-radius:var(--r); padding:16px; overflow-y:auto;
+          max-height: calc(100vh - 210px); box-shadow:var(--ombre); }
+  aside h2 { margin:0 0 6px; font-size:1.1rem; font-weight:800; }
   aside h2 small { color:var(--doux); font-weight:400; }
   .legende { color:var(--doux); font-size:.85rem; margin-bottom:10px; }
   .carte { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;
            background:#0f172a; color:var(--texte); border:0; border-inline-start:6px solid var(--vert);
-           border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; text-align:start;
-           font:inherit; transition:transform .15s; }
-  .carte:hover { transform:scale(1.02); }
+           border-radius:16px; padding:11px 14px; margin-bottom:9px; cursor:pointer; text-align:start;
+           font:inherit; transition:transform .15s, box-shadow .15s; box-shadow:0 4px 14px -6px rgba(0,0,0,.5); }
+  .carte:hover { transform:translateY(-2px); box-shadow:0 10px 22px -8px rgba(0,0,0,.6); }
   .carte.orange { border-color:var(--orange); }
   .carte.rouge { border-color:var(--rouge); }
   .carte small { display:block; color:var(--doux); font-size:.8rem; }
@@ -43,17 +60,21 @@
   #total { color:var(--doux); font-size:.85rem; margin-top:6px; }
 
   .actions { position:fixed; bottom:0; inset-inline:0; display:flex; gap:12px; padding:12px 14px;
-             background:rgba(15,23,42,.95); border-top:1px solid #334155; z-index:1000; }
-  .btn { flex:1; border:0; border-radius:14px; padding:14px; font:inherit; font-size:1.2rem;
-         font-weight:700; cursor:pointer; color:#0f172a; transition:transform .1s; }
+             background:rgba(15,23,42,.85); backdrop-filter:blur(10px); border-radius:24px 24px 0 0;
+             box-shadow:0 -10px 30px -10px rgba(0,0,0,.6); z-index:1000; }
+  .btn { flex:1; border:0; border-radius:18px; padding:14px; font:inherit; font-size:1.2rem;
+         font-weight:800; cursor:pointer; color:#0f172a; transition:transform .1s, box-shadow .15s;
+         box-shadow:0 8px 20px -8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.3); }
+  .btn:hover { box-shadow:0 12px 26px -8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.3); }
   .btn:active { transform:scale(.97); }
   .btn small { display:block; font-size:.85rem; font-weight:500; }
-  .elec { background:var(--elec); }
-  .eau { background:var(--eau); color:#fff; }
-  .ok { background:var(--vert); }
+  .btn.elec { background:linear-gradient(160deg, #ffd24d, var(--elec)); }
+  .btn.eau { background:linear-gradient(160deg, #4aa3f0, var(--eau)); color:#fff; }
+  .btn.ok { background:linear-gradient(160deg, #4ade80, var(--vert)); }
 
-  #choix { position:fixed; bottom:0; inset-inline:0; z-index:1100; background:rgba(15,23,42,.97);
-           border-top:2px solid var(--elec); padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  #choix { position:fixed; bottom:0; inset-inline:0; z-index:1100; background:rgba(15,23,42,.92);
+           backdrop-filter:blur(10px); border-radius:24px 24px 0 0; box-shadow:0 -12px 32px -10px rgba(0,0,0,.7);
+           border-top:3px solid var(--elec); padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
   #choix[hidden] { display:none; }
   #choix.eau { border-top-color:var(--eau); }
   #choix.ok { border-top-color:var(--vert); }
@@ -63,7 +84,7 @@
   #choix h3 { margin:0; font-size:1.05rem; }
   #coords { color:var(--doux); font-size:.85rem; }
   .ligne { display:flex; flex-wrap:wrap; gap:8px; }
-  .ligne button, .ligne select { font:inherit; border:0; border-radius:10px; padding:10px 12px;
+  .ligne button, .ligne select { font:inherit; border:0; border-radius:14px; padding:10px 14px;
            background:#334155; color:var(--texte); cursor:pointer; }
   .ligne select { flex:1; min-width:150px; }
   #envoyer { flex:1; background:var(--vert); color:#0f172a; font-weight:700; }
@@ -76,16 +97,37 @@
   body.choix.ok #map { outline-color:var(--vert); }
   .repere { font-size:34px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
 
+  /* Repères ronds avec emoji */
+  .pin { --c:var(--elec); position:relative; width:30px; height:30px; border-radius:50%; display:grid;
+         place-items:center; font-size:15px; line-height:1; background:var(--c); border:2px solid #fff;
+         box-shadow:0 4px 10px rgba(0,0,0,.45); transition:transform .15s; }
+  .pin:hover { transform:scale(1.2); }
+  .pin.eau { --c:var(--eau); }
+  .pin.ok { background:var(--vert); border-color:var(--c); border-width:3px; }
+  .pin.nouveau { animation:pop .45s cubic-bezier(.2,1.6,.4,1); }
+  .pin.nouveau::before, .pin.nouveau::after { content:""; position:absolute; inset:-2px; border-radius:50%;
+         border:3px solid var(--c); opacity:0; animation:onde 1.6s ease-out 3; pointer-events:none; }
+  .pin.nouveau::after { animation-delay:.5s; }
+  @keyframes onde { from { transform:scale(1); opacity:.9; } to { transform:scale(4); opacity:0; } }
+  @keyframes pop { from { transform:scale(0); } }
+
+  .leaflet-container { font-family:inherit; }
+  .leaflet-popup-content-wrapper { border-radius:16px; box-shadow:var(--ombre); }
+  .leaflet-popup-content { font-size:.95rem; line-height:1.5; }
+  .leaflet-control-layers, .leaflet-bar { border:0 !important; border-radius:14px !important;
+         box-shadow:var(--ombre) !important; overflow:hidden; }
+  .leaflet-control-layers { padding:4px 8px; font-size:.95rem; }
+
   #toasts { position:fixed; top:14px; inset-inline-start:50%; transform:translateX(50%);
             z-index:3000; display:flex; flex-direction:column; gap:8px; width:min(92vw,420px); }
-  .toast { background:var(--carte); border:1px solid #334155; padding:10px 14px; border-radius:12px;
-           box-shadow:0 8px 24px rgba(0,0,0,.4); animation:entre .3s; transition:opacity .5s; }
+  .toast { background:var(--carte); border:1px solid #334155; padding:12px 16px; border-radius:18px;
+           box-shadow:var(--ombre); animation:entre .3s; transition:opacity .5s; }
   .toast.erreur { border-color:var(--rouge); }
   .toast.out { opacity:0; }
   @keyframes entre { from { transform:translateY(-12px); opacity:0; } }
   #qr { position:fixed; bottom:96px; inset-inline-end:14px; z-index:1050; background:#fff; color:#0f172a;
-        border:0; border-radius:12px; padding:8px 8px 6px; text-align:center; cursor:zoom-in; font:inherit;
-        box-shadow:0 8px 24px rgba(0,0,0,.4); transition:transform .2s; transform-origin:bottom left; }
+        border:0; border-radius:18px; padding:10px 10px 8px; text-align:center; cursor:zoom-in; font:inherit;
+        box-shadow:var(--ombre); transition:transform .2s; transform-origin:bottom left; }
   #qr[hidden], body.choix #qr { display:none; }
   #qr img { display:block; width:110px; height:110px; image-rendering:pixelated; }
   #qr small { display:block; font-size:.75rem; font-weight:700; line-height:1.3; }
@@ -96,8 +138,9 @@
     main { grid-template-columns:1fr; }
     #map { height:55vh; }
     aside { max-height:none; order:2; }
-    header { flex-wrap:wrap; }
-    h1 { font-size:1.25rem; }
+    h1 { font-size:1.3rem; }
+    .logo { width:44px; height:44px; border-radius:14px; font-size:1.2rem; }
+    .cpt, .live { padding:6px 12px; }
     .actions { gap:8px; padding:10px; }
     .btn { font-size:1rem; padding:12px 6px; }
     #qr { display:none; }   /* sur mobile on est déjà sur la page */
@@ -107,11 +150,18 @@
 <body>
 
 <header>
-  <div>
-    <h1>ضوء وماء ⚡💧 <span>· Courant & Eau</span></h1>
-    <p>أين انقطعت الكهرباء والماء الآن في نواكشوط؟ · Où sont les coupures en ce moment à Nouakchott ?</p>
+  <div class="marque">
+    <div class="logo" aria-hidden="true">⚡💧</div>
+    <div>
+      <h1>ضوء وماء <span>· Courant & Eau</span></h1>
+      <p>أين انقطعت الكهرباء والماء الآن في نواكشوط؟ · Où sont les coupures en ce moment à Nouakchott ?</p>
+    </div>
   </div>
-  <div class="live"><span class="dot"></span><b id="presence">1</b><small>متصل الآن · en ligne</small></div>
+  <div class="droite">
+    <div class="cpt elec" title="Coupures de courant signalées en 24 h">⚡ <b id="n-elec">0</b><small>/ 24h</small></div>
+    <div class="cpt eau" title="Coupures d'eau signalées en 24 h">💧 <b id="n-eau">0</b><small>/ 24h</small></div>
+    <div class="live"><span class="dot"></span><b id="presence">1</b><small>متصل الآن · en ligne</small></div>
+  </div>
 </header>
 
 <main>
@@ -165,7 +215,6 @@ const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const AR = { "Tevragh Zeina":"تفرغ زينة", "Ksar":"لكصر", "Teyarett":"تيارت", "Dar Naim":"دار النعيم",
              "Toujounine":"توجنين", "Arafat":"عرفات", "El Mina":"الميناء", "Sebkha":"السبخة", "Riyad":"الرياض" };
-const COULEUR = { electricite:"#f5b301", eau:"#1e88e5" };
 const BORNES = { latMin:17.90, latMax:18.25, lngMin:-16.10, lngMax:-15.80 };
 const H = 36e5;
 
@@ -228,9 +277,12 @@ function dureeCoupure(r) {
 function ajouterPoint(r, anime = false) {
   const a = age(r);
   const opacite = a < H ? 0.95 : a < 6 * H ? 0.7 : 0.4;
-  const m = L.circleMarker([r.lat, r.lng], {
-    radius: anime ? 4 : 8, color: r.retabli ? COULEUR[r.type] : "#fff", weight: r.retabli ? 3 : 2,
-    fillColor: r.retabli ? "#22c55e" : COULEUR[r.type], fillOpacity: opacite
+  const cls = `pin ${r.type === "eau" ? "eau" : "elec"}${r.retabli ? " ok" : ""}${anime ? " nouveau" : ""}`;
+  const emoji = r.retabli ? "✅" : r.type === "eau" ? "💧" : "⚡";
+  const m = L.marker([r.lat, r.lng], {
+    icon: L.divIcon({ className: "", html: `<div class="${cls}" style="opacity:${opacite}">${emoji}</div>`,
+                      iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16] }),
+    zIndexOffset: anime ? 1000 : 0
   }).addTo(couche);
   const titre = r.retabli
     ? (r.type === "electricite" ? "✅ عادت الكهرباء · Courant rétabli" : "✅ عاد الماء · Eau rétablie")
@@ -242,15 +294,6 @@ function ajouterPoint(r, anime = false) {
     (duree ? `<br>⏱️ دام الانقطاع ${fmtDuree(duree)}` : "") +
     (r.bot ? `<br><span class="badge">🤖 démo</span>` : "")
   );
-  if (anime) {
-    let rad = 4, monte = true;
-    const t = setInterval(() => {
-      rad += monte ? 2 : -2;
-      if (rad >= 24) monte = false;
-      m.setRadius(rad);
-      if (!monte && rad <= 10) clearInterval(t);
-    }, 40);
-  }
 }
 
 // ---------- Cartes des moughataas ----------
@@ -271,6 +314,10 @@ function majCartes() {
       <div><b>${AR[s.q.nom]}</b><small>${s.q.nom}</small></div>
       <div class="chiffres">⚡ ${s.elec} · 💧 ${s.eau}${s.ok ? ` · ✅ ${s.ok}` : ""}<small>${s.recent} / 3h · ${s.elec + s.eau} / 24h</small></div>
     </button>`).join("");
+
+  const coupures24 = reports.filter(r => !r.retabli && age(r) < 24 * H);
+  document.getElementById("n-elec").textContent = coupures24.filter(r => r.type === "electricite").length;
+  document.getElementById("n-eau").textContent = coupures24.filter(r => r.type === "eau").length;
 
   const total = reports.filter(r => age(r) < 24 * H).length;
   document.getElementById("total").textContent = `${total} بلاغًا في آخر 24 ساعة · ${total} signalements en 24 h`;
