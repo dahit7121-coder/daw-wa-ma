@@ -27,6 +27,7 @@ Carte en direct des coupures d'électricité et d'eau dans les 9 moughataas de N
 ## Fonctionnalités en place
 - Carte : signalements des 24 dernières heures en repères ronds avec emoji (`L.divIcon`, classe `.pin`) : jaune ⚡ / bleu 💧 / vert ✅ ; plus pâle quand ancien ; onde animée sur les nouveaux ; badge 🤖 démo.
 - En-tête : logo ⚡💧 en dégradé + compteurs ⚡/💧 des coupures sur 24 h (`#n-elec`, `#n-eau`, mis à jour dans `majCartes`).
+- Bandeau d'aide en 3 étapes au-dessus de la carte (`#aide`, bilingue), fermable ; la fermeture est mémorisée (`localStorage` « aide-fermee »). Pas de page d'accueil séparée.
 - Panneau des 9 moughataas : 🟢 0, 🟠 1–2, 🔴 ≥3 signalements sur 3 h ; triées par gravité ; clic = zoom.
 - Signaler : mode « choisir l'endroit » — clic sur la carte (repère déplaçable) ou bouton 📍 GPS haute précision ; quartier le plus proche pré-sélectionné dans un <select> ; barre en bas (Annuler / Envoyer) ; points hors bornes refusés.
 - Realtime (`postgres_changes` INSERT, canal `signalements`) : point animé + notification.
