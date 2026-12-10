@@ -167,7 +167,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 // ⬇️ Coller ici Project URL et la clé publishable/anon
 const SUPABASE_URL = "https://tlaqusgoowqhkfdaunry.supabase.co";
-const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn3";
+const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn";
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---------- Langues ----------
@@ -226,8 +226,8 @@ let mes = lire("mes");             // ids de mes signalements
 let retablis = lire("retablis");   // ids de mes coupures déjà marquées rétablies
 
 // ---------- Carte ----------
-const plan = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-  { subdomains:"abcd", maxZoom:20, attribution:"© OpenStreetMap © CARTO" });
+const plan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom:19, attribution:"© OpenStreetMap" });
 const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   { maxZoom:19, attribution:"Imagery © Esri" });
 const map = L.map("map", { layers:[plan], minZoom:11, maxBounds:[[B.latMin,B.lngMin],[B.latMax,B.lngMax]], maxBoundsViscosity:1 })
