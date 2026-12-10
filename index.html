@@ -4,589 +4,420 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ضوء وماء · Courant & Eau — Nouakchott</title>
-<meta name="description" content="Carte en direct des coupures d'électricité et d'eau à Nouakchott. خريطة حيّة لانقطاعات الكهرباء والماء في نواكشوط.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="Carte en direct des coupures d'électricité et d'eau à Nouakchott.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  :root { --fond:#0f172a; --carte:#1e293b; --texte:#f1f5f9; --doux:#94a3b8;
-          --elec:#f5b301; --eau:#1e88e5; --vert:#22c55e; --orange:#f97316; --rouge:#ef4444;
-          --r:20px; --ombre:0 12px 32px -12px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.18); }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Tajawal", "Segoe UI", Tahoma, system-ui, sans-serif; background:var(--fond);
-         background-image:radial-gradient(circle at 15% -10%, rgba(245,179,1,.10), transparent 40%),
-                          radial-gradient(circle at 85% -10%, rgba(30,136,229,.12), transparent 40%);
-         color:var(--texte); padding-bottom:100px; }
-  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
-           padding:14px 18px; }
-  .marque { display:flex; align-items:center; gap:12px; }
-  .logo { flex:none; width:54px; height:54px; border-radius:18px; display:grid; place-items:center;
-          font-size:1.5rem; letter-spacing:-4px; background:linear-gradient(135deg, var(--elec), var(--eau));
-          box-shadow:0 10px 24px -8px rgba(30,136,229,.6), inset 0 1px 0 rgba(255,255,255,.35); }
-  h1 { margin:0; font-size:1.6rem; font-weight:800; }
-  h1 span { color:var(--doux); font-weight:500; font-size:1.1rem; }
-  header p { margin:2px 0 0; color:var(--doux); font-size:.95rem; }
-  .droite { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .cpt { display:flex; align-items:baseline; gap:6px; padding:8px 14px; border-radius:999px;
-         background:var(--carte); box-shadow:var(--ombre); white-space:nowrap; }
-  .cpt b { font-size:1.25rem; font-weight:800; }
-  .cpt small { color:var(--doux); }
-  .cpt.elec b { color:var(--elec); }
-  .cpt.eau b { color:#60a5fa; }
-  .live { display:flex; align-items:center; gap:6px; background:var(--carte); padding:8px 14px;
-          border-radius:999px; white-space:nowrap; box-shadow:var(--ombre); }
-  .live small { color:var(--doux); }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--vert); animation:pulse 1.5s infinite; }
-  @keyframes pulse { 50% { opacity:.3; } }
+  :root { --fond:#0b1220; --pan:#131c2e; --bord:#24324a; --txt:#f1f5f9; --doux:#94a3b8;
+          --elec:#fbbf24; --eau:#3b82f6; --ok:#22c55e; --orange:#f97316; --rouge:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Tajawal","Segoe UI",system-ui,sans-serif; color:var(--txt); font-size:15px;
+         background:radial-gradient(1000px 400px at 80% -10%, #1e3a5f55, transparent), var(--fond); }
+  button, select { font:inherit; }
 
-  main { display:grid; grid-template-columns: 340px 1fr; gap:14px; padding:14px; }
-  .zone-carte { display:flex; flex-direction:column; gap:10px; height:calc(100vh - 210px); min-height:380px; }
-  #map { flex:1; min-height:300px; border-radius:var(--r); box-shadow:var(--ombre); }
-  #aide { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:18px;
-          background:linear-gradient(90deg, rgba(245,179,1,.14), rgba(30,136,229,.14)), var(--carte);
-          box-shadow:var(--ombre); }
-  #aide[hidden] { display:none; }
-  #aide ol { flex:1; display:flex; gap:8px; margin:0; padding:0; list-style:none; }
-  #aide li { flex:1; display:flex; align-items:center; gap:8px; font-size:.92rem; font-weight:700; line-height:1.3; }
-  #aide li small { display:block; color:var(--doux); font-weight:500; font-size:.8rem; }
-  #aide .num { flex:none; font-size:1.5rem; line-height:1; color:var(--elec); }
-  #aide li:nth-child(2) .num { color:#60a5fa; }
-  #aide li:nth-child(3) .num { color:var(--vert); }
-  #fermer-aide { flex:none; width:30px; height:30px; border:0; border-radius:50%; cursor:pointer;
-          background:#334155; color:var(--texte); font:inherit; }
-  #fermer-aide:hover { background:#475569; }
-  aside { background:var(--carte); border-radius:var(--r); padding:16px; overflow-y:auto;
-          max-height: calc(100vh - 210px); box-shadow:var(--ombre); }
-  aside h2 { margin:0 0 6px; font-size:1.1rem; font-weight:800; }
-  aside h2 small { color:var(--doux); font-weight:400; }
-  .legende { color:var(--doux); font-size:.85rem; margin-bottom:10px; }
-  .carte { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;
-           background:#0f172a; color:var(--texte); border:0; border-inline-start:6px solid var(--vert);
-           border-radius:16px; padding:11px 14px; margin-bottom:9px; cursor:pointer; text-align:start;
-           font:inherit; transition:transform .15s, box-shadow .15s; box-shadow:0 4px 14px -6px rgba(0,0,0,.5); }
-  .carte:hover { transform:translateY(-2px); box-shadow:0 10px 22px -8px rgba(0,0,0,.6); }
-  .carte.orange { border-color:var(--orange); }
-  .carte.rouge { border-color:var(--rouge); }
-  .carte small { display:block; color:var(--doux); font-size:.8rem; }
-  .chiffres { text-align:end; white-space:nowrap; }
-  #total { color:var(--doux); font-size:.85rem; margin-top:6px; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 18px; }
+  .logo { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:1.2rem;
+          background:linear-gradient(135deg,var(--elec),var(--eau)); }
+  h1 { margin:0; font-size:1.35rem; font-weight:800; }
+  .sous { margin:2px 0 0; color:var(--doux); font-size:.92rem; }
+  .droite { margin-inline-start:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chip { display:flex; align-items:center; gap:6px; background:var(--pan); border:1px solid var(--bord);
+          padding:6px 10px; border-radius:999px; font-weight:700; font-size:.9rem; white-space:nowrap; }
+  .chip small { color:var(--doux); font-weight:500; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); animation:ping 1.8s infinite; }
+  @keyframes ping { 0% { box-shadow:0 0 0 0 #22c55e88; } 70%,100% { box-shadow:0 0 0 7px #22c55e00; } }
+  .langues { display:flex; background:var(--pan); border:1px solid var(--bord); border-radius:999px; padding:3px; }
+  .langues button { border:0; background:none; color:var(--doux); padding:4px 10px; border-radius:999px; cursor:pointer; font-weight:700; }
+  .langues button.actif { background:var(--txt); color:var(--fond); }
 
-  .actions { position:fixed; bottom:0; inset-inline:0; display:flex; gap:12px; padding:12px 14px;
-             background:rgba(15,23,42,.85); backdrop-filter:blur(10px); border-radius:24px 24px 0 0;
-             box-shadow:0 -10px 30px -10px rgba(0,0,0,.6); z-index:1000; }
-  .btn { flex:1; border:0; border-radius:18px; padding:14px; font:inherit; font-size:1.2rem;
-         font-weight:800; cursor:pointer; color:#0f172a; transition:transform .1s, box-shadow .15s;
-         box-shadow:0 8px 20px -8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.3); }
-  .btn:hover { box-shadow:0 12px 26px -8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.3); }
-  .btn:active { transform:scale(.97); }
-  .btn small { display:block; font-size:.85rem; font-weight:500; }
-  .btn.elec { background:linear-gradient(160deg, #ffd24d, var(--elec)); }
-  .btn.eau { background:linear-gradient(160deg, #4aa3f0, var(--eau)); color:#fff; }
-  .btn.ok { background:linear-gradient(160deg, #4ade80, var(--vert)); }
+  main { display:grid; grid-template-columns:320px 1fr; gap:12px; padding:0 18px 18px; }
+  #map { height:calc(100vh - 90px); min-height:420px; border-radius:16px; border:1px solid var(--bord); }
+  .col { display:flex; flex-direction:column; gap:12px; max-height:calc(100vh - 90px); overflow-y:auto; }
+  .bloc { background:var(--pan); border:1px solid var(--bord); border-radius:16px; padding:12px; }
+  .bloc h2 { margin:0 0 8px; font-size:1rem; display:flex; justify-content:space-between; gap:8px; }
+  .bloc h2 small { color:var(--doux); font-weight:500; }
 
-  #choix { position:fixed; bottom:0; inset-inline:0; z-index:1100; background:rgba(15,23,42,.92);
-           backdrop-filter:blur(10px); border-radius:24px 24px 0 0; box-shadow:0 -12px 32px -10px rgba(0,0,0,.7);
-           border-top:3px solid var(--elec); padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
-  #choix[hidden] { display:none; }
-  #choix.eau { border-top-color:var(--eau); }
-  #choix.ok { border-top-color:var(--vert); }
-  #ligne-type[hidden] { display:none; }
-  #ligne-type button { flex:1; }
-  #ligne-type button.actif { background:var(--vert); color:#0f172a; font-weight:700; }
-  #choix h3 { margin:0; font-size:1.05rem; }
-  #coords { color:var(--doux); font-size:.85rem; }
-  .ligne { display:flex; flex-wrap:wrap; gap:8px; }
-  .ligne button, .ligne select { font:inherit; border:0; border-radius:14px; padding:10px 14px;
-           background:#334155; color:var(--texte); cursor:pointer; }
-  .ligne select { flex:1; min-width:150px; }
-  #envoyer { flex:1; background:var(--vert); color:#0f172a; font-weight:700; }
+  /* Signaler */
+  .boutons { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .btn { border:0; border-radius:12px; padding:12px 8px; font-size:1.05rem; font-weight:800; cursor:pointer; transition:transform .1s, filter .2s; }
+  .btn:hover { filter:brightness(1.08); } .btn:active { transform:scale(.97); }
+  .b-elec { background:var(--elec); color:#1f1300; } .b-eau { background:var(--eau); color:#fff; }
+  .etapes { color:var(--doux); font-size:.85rem; margin:8px 0 0; line-height:1.6; }
+  #formulaire[hidden] { display:none; }
+  #formulaire { margin-top:10px; border-top:1px dashed var(--bord); padding-top:10px; display:grid; gap:8px; }
+  #formulaire .q { font-weight:800; }
+  #consigne { background:#0b1220; border-radius:10px; padding:8px; text-align:center; color:#fde68a; font-size:.9rem; }
+  #formulaire select, .petit { border-radius:10px; border:1px solid var(--bord); background:var(--fond); color:var(--txt); padding:8px 10px; cursor:pointer; }
+  .rangee { display:flex; gap:6px; flex-wrap:wrap; }
+  .rangee > * { flex:1; }
+  #envoyer { background:var(--ok); color:#04210f; border:0; font-weight:800; border-radius:10px; padding:10px; cursor:pointer; }
   #envoyer:disabled { opacity:.4; cursor:not-allowed; }
-  #annuler { background:transparent; color:var(--doux); }
-  body.choix .actions { display:none; }
-  body.choix { padding-bottom:170px; }
-  body.choix #map { cursor:crosshair; outline:3px dashed var(--elec); outline-offset:-3px; }
-  body.choix.eau #map { outline-color:var(--eau); }
-  body.choix.ok #map { outline-color:var(--vert); }
-  .repere { font-size:34px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
 
-  /* Repères ronds avec emoji */
-  .pin { --c:var(--elec); position:relative; width:30px; height:30px; border-radius:50%; display:grid;
-         place-items:center; font-size:15px; line-height:1; background:var(--c); border:2px solid #fff;
-         box-shadow:0 4px 10px rgba(0,0,0,.45); transition:transform .15s; }
-  .pin:hover { transform:scale(1.2); }
-  .pin.eau { --c:var(--eau); }
-  .pin.ok { background:var(--vert); border-color:var(--c); border-width:3px; }
-  .pin.nouveau { animation:pop .45s cubic-bezier(.2,1.6,.4,1); }
-  .pin.nouveau::before, .pin.nouveau::after { content:""; position:absolute; inset:-2px; border-radius:50%;
-         border:3px solid var(--c); opacity:0; animation:onde 1.6s ease-out 3; pointer-events:none; }
-  .pin.nouveau::after { animation-delay:.5s; }
-  @keyframes onde { from { transform:scale(1); opacity:.9; } to { transform:scale(4); opacity:0; } }
-  @keyframes pop { from { transform:scale(0); } }
+  /* Mes signalements */
+  .mien { display:flex; align-items:center; gap:8px; padding:8px; border-radius:10px; background:var(--fond); margin-bottom:6px; font-size:.9rem; }
+  .mien .info { flex:1; } .mien small { display:block; color:var(--doux); }
+  .recu { color:var(--ok); font-weight:700; font-size:.8rem; }
+  .b-ok { background:var(--ok); color:#04210f; border:0; border-radius:8px; padding:6px 8px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .vide { color:var(--doux); font-size:.88rem; }
 
-  .leaflet-container { font-family:inherit; }
-  .leaflet-popup-content-wrapper { border-radius:16px; box-shadow:var(--ombre); }
-  .leaflet-popup-content { font-size:.95rem; line-height:1.5; }
-  .leaflet-control-layers, .leaflet-bar { border:0 !important; border-radius:14px !important;
-         box-shadow:var(--ombre) !important; overflow:hidden; }
-  .leaflet-control-layers { padding:4px 8px; font-size:.95rem; }
+  /* Moughataas */
+  .legende { color:var(--doux); font-size:.8rem; margin-bottom:8px; }
+  .mq { width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; background:var(--fond);
+        color:var(--txt); border:1px solid var(--bord); border-inline-start:5px solid var(--ok); border-radius:10px;
+        padding:7px 10px; margin-bottom:6px; cursor:pointer; text-align:start; }
+  .mq.orange { border-inline-start-color:var(--orange); } .mq.rouge { border-inline-start-color:var(--rouge); }
+  .mq small { color:var(--doux); font-size:.78rem; }
 
-  #toasts { position:fixed; top:14px; inset-inline-start:50%; transform:translateX(50%);
-            z-index:3000; display:flex; flex-direction:column; gap:8px; width:min(92vw,420px); }
-  .toast { background:var(--carte); border:1px solid #334155; padding:12px 16px; border-radius:18px;
-           box-shadow:var(--ombre); animation:entre .3s; transition:opacity .5s; }
-  .toast.erreur { border-color:var(--rouge); }
-  .toast.out { opacity:0; }
-  @keyframes entre { from { transform:translateY(-12px); opacity:0; } }
-  #qr { position:fixed; bottom:96px; inset-inline-end:14px; z-index:1050; background:#fff; color:#0f172a;
-        border:0; border-radius:18px; padding:10px 10px 8px; text-align:center; cursor:zoom-in; font:inherit;
-        box-shadow:var(--ombre); transition:transform .2s; transform-origin:bottom left; }
-  #qr[hidden], body.choix #qr { display:none; }
-  #qr img { display:block; width:110px; height:110px; image-rendering:pixelated; }
-  #qr small { display:block; font-size:.75rem; font-weight:700; line-height:1.3; }
-  #qr.grand { transform:scale(2.6); cursor:zoom-out; }
-  .badge { background:#334155; color:#cbd5e1; border-radius:6px; padding:1px 6px; font-size:.8rem; }
+  /* QR */
+  .qr { display:flex; gap:10px; align-items:center; }
+  .qr img { width:96px; height:96px; border-radius:10px; background:#fff; padding:5px; }
+  .qr p { margin:0; color:var(--doux); font-size:.88rem; }
+  .credit { color:var(--doux); font-size:.75rem; text-align:center; }
 
-  @media (max-width: 800px) {
+  /* Repères */
+  .pin-wrap { background:none; border:0; }
+  .pin { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:14px; border:2px solid #fff; box-shadow:0 3px 8px #0007; position:relative; }
+  .pin.electricite { background:var(--elec); } .pin.eau { background:var(--eau); } .pin.ok { background:var(--ok); }
+  .pin.vieux { opacity:.5; transform:scale(.85); }
+  .pin.nouveau::after { content:""; position:absolute; inset:-4px; border-radius:50%; border:3px solid #fff; animation:onde 1.2s ease-out 3; }
+  @keyframes onde { from { transform:scale(.8); opacity:1; } to { transform:scale(2.6); opacity:0; } }
+  .apercu { width:42px; height:42px; font-size:20px; border:3px dashed #fff; animation:flotte .9s ease-in-out infinite alternate; }
+  @keyframes flotte { to { transform:translateY(-5px); } }
+  body.pick #map { outline:3px solid var(--elec); outline-offset:2px; cursor:crosshair; }
+  .leaflet-popup-content { font-family:"Tajawal",sans-serif; }
+
+  #toasts { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:3000; display:flex; flex-direction:column; gap:6px; width:min(92vw,420px); }
+  .toast { background:var(--pan); border:1px solid var(--bord); padding:9px 13px; border-radius:12px; box-shadow:0 10px 30px #0008; animation:entre .3s; transition:opacity .5s; }
+  .toast.erreur { border-color:var(--rouge); } .toast.out { opacity:0; }
+  @keyframes entre { from { transform:translateY(-10px); opacity:0; } }
+
+  @media (max-width:860px) {
     main { grid-template-columns:1fr; }
-    .zone-carte { height:auto; min-height:0; }
-    #map { flex:none; height:55vh; }
-    #aide { align-items:flex-start; }
-    #aide ol { flex-direction:column; gap:6px; }
-    aside { max-height:none; order:2; }
-    h1 { font-size:1.3rem; }
-    .logo { width:44px; height:44px; border-radius:14px; font-size:1.2rem; }
-    .cpt, .live { padding:6px 12px; }
-    .actions { gap:8px; padding:10px; }
-    .btn { font-size:1rem; padding:12px 6px; }
-    #qr { display:none; }   /* sur mobile on est déjà sur la page */
+    #map { height:55vh; min-height:320px; order:-1; }
+    .col { max-height:none; }
+    header { padding:10px 12px; } main { padding:0 12px 12px; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="marque">
-    <div class="logo" aria-hidden="true">⚡💧</div>
-    <div>
-      <h1>ضوء وماء <span>· Courant & Eau</span></h1>
-      <p>أين انقطعت الكهرباء والماء الآن في نواكشوط؟ · Où sont les coupures en ce moment à Nouakchott ?</p>
-    </div>
+  <div class="logo">⚡💧</div>
+  <div>
+    <h1 data-t="titre"></h1>
+    <p class="sous" data-t="sous"></p>
   </div>
   <div class="droite">
-    <div class="cpt elec" title="Coupures de courant signalées en 24 h">⚡ <b id="n-elec">0</b><small>/ 24h</small></div>
-    <div class="cpt eau" title="Coupures d'eau signalées en 24 h">💧 <b id="n-eau">0</b><small>/ 24h</small></div>
-    <div class="live"><span class="dot"></span><b id="presence">1</b><small>متصل الآن · en ligne</small></div>
+    <div class="chip">⚡ <span id="nb-elec">0</span> · 💧 <span id="nb-eau">0</span> · ✅ <span id="nb-ok">0</span> <small>24h</small></div>
+    <div class="chip"><span class="dot"></span><span id="presence">1</span> <small data-t="enLigne"></small></div>
+    <div class="langues">
+      <button data-l="ar">ع</button><button data-l="fr">FR</button><button data-l="en">EN</button>
+    </div>
   </div>
 </header>
 
 <main>
-  <aside>
-    <h2>المقاطعات · Moughataas <small>(آخر 3 ساعات · 3 dernières h)</small></h2>
-    <div class="legende">🟢 مستقر · stable &nbsp; 🟠 بلاغات · signalements &nbsp; 🔴 انقطاع · coupure &nbsp; ✅ عادت · rétabli</div>
-    <div id="cartes"></div>
-    <div id="total"></div>
-  </aside>
-  <div class="zone-carte">
-    <div id="aide" role="note">
-      <ol>
-        <li><span class="num">①</span><span>اضغط ⚡ أو 💧<small>Appuie sur ⚡ ou 💧</small></span></li>
-        <li><span class="num">②</span><span>المس الخريطة في المكان بالضبط<small>Touche la carte à l'endroit exact</small></span></li>
-        <li><span class="num">③</span><span>أرسل، يظهر عند الجميع<small>Envoie, ça apparaît chez tout le monde</small></span></li>
-      </ol>
-      <button id="fermer-aide" aria-label="إغلاق · Fermer" title="Fermer">✕</button>
-    </div>
-    <div id="map" dir="ltr"></div>
+  <div class="col">
+    <section class="bloc">
+      <h2 data-t="signaler"></h2>
+      <div class="boutons">
+        <button class="btn b-elec" data-type="electricite"></button>
+        <button class="btn b-eau" data-type="eau"></button>
+      </div>
+      <p class="etapes" data-t="etapes"></p>
+      <div id="formulaire" hidden>
+        <div class="q" id="question"></div>
+        <div id="consigne"></div>
+        <div class="rangee">
+          <button class="petit" id="gps"></button>
+          <select id="quartier"></select>
+        </div>
+        <div class="rangee">
+          <button class="petit" id="annuler" data-t="annuler"></button>
+          <button id="envoyer" disabled data-t="envoyer"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloc">
+      <h2><span data-t="mes"></span></h2>
+      <div id="mes"></div>
+    </section>
+
+    <section class="bloc">
+      <h2><span data-t="mq"></span><small>3h</small></h2>
+      <div class="legende" data-t="legende"></div>
+      <div id="cartes"></div>
+    </section>
+
+    <section class="bloc qr">
+      <img id="qr" alt="QR code">
+      <p data-t="qr"></p>
+    </section>
+    <div class="credit">Supabase · Database · RLS · Realtime · Presence · Cron</div>
   </div>
+  <div id="map" dir="ltr"></div>
 </main>
-
-<footer class="actions">
-  <button class="btn elec" data-type="electricite">⚡ لا كهرباء<small>Pas de courant</small></button>
-  <button class="btn eau" data-type="eau">💧 لا ماء<small>Pas d'eau</small></button>
-  <button class="btn ok" data-retabli>عادت ✅<small>Rétabli</small></button>
-</footer>
-
-<div id="choix" hidden>
-  <h3 id="titre-choix"></h3>
-  <div class="ligne" id="ligne-type" hidden>
-    <button data-t="electricite">⚡ الكهرباء · Courant</button>
-    <button data-t="eau">💧 الماء · Eau</button>
-  </div>
-  <div id="coords"></div>
-  <div class="ligne">
-    <button id="gps">📍 موقعي · Ma position</button>
-    <select id="select-quartier" aria-label="Quartier"></select>
-  </div>
-  <div class="ligne">
-    <button id="annuler">إلغاء · Annuler</button>
-    <button id="envoyer" disabled>إرسال · Envoyer</button>
-  </div>
-</div>
-
-<button id="qr" hidden title="Agrandir / réduire">
-  <img alt="QR code">
-  <small>📱 امسح للإبلاغ<br>Scanne pour signaler</small>
-</button>
 
 <div id="toasts"></div>
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-// ⬇️ Coller ici Project URL et la clé publishable/anon (Project Settings → API Keys)
+// ⬇️ Coller ici Project URL et la clé publishable/anon
 const SUPABASE_URL = "https://tlaqusgoowqhkfdaunry.supabase.co";
 const SUPABASE_KEY = "sb_publishable_bgJibyfcn6nMGpV75UJd_Q_BtrgTmBn3";
-
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// ---------- Langues ----------
+const T = {
+  ar: { dir:"rtl", titre:"ضوء وماء", sous:"أين انقطعت الكهرباء والماء الآن في نواكشوط؟", enLigne:"متصل الآن",
+        signaler:"📢 أبلغ عن انقطاع", elec:"⚡ لا كهرباء", eau:"💧 لا ماء",
+        etapes:"① اختر النوع ② المس الخريطة في المكان بالضبط ③ أرسل ← يظهر عند الجميع فورًا",
+        qElec:"⚡ أين انقطعت الكهرباء؟", qEau:"💧 أين انقطع الماء؟", toucher:"👆 المس الخريطة في المكان بالضبط",
+        deplacer:"✋ يمكنك سحب النقطة لتعديلها", gps:"📍 موقعي", annuler:"إلغاء", envoyer:"إرسال ✓",
+        mes:"🧾 بلاغاتي", aucun:"لم ترسل أي بلاغ بعد.", recu:"✓ تم الاستلام", retabli:"✅ عادت", fini:"✅ عادت",
+        mq:"🏘️ المقاطعات", legende:"🟢 مستقر · 🟠 بلاغات · 🔴 انقطاع", qr:"📱 امسح الرمز للإبلاغ من هاتفك وشاركه مع جيرانك",
+        merci:"✅ شكرًا! تم استلام بلاغك", merciOk:"✅ شكرًا! سجّلنا عودة الخدمة", hors:"📍 خارج نواكشوط",
+        refus:"📍 تعذّر تحديد موقعك — المس الخريطة", nouveau:"بلاغ جديد من", retour:"عادت الخدمة في",
+        pElec:"⚡ لا كهرباء", pEau:"💧 لا ماء", pOkElec:"✅ عادت الكهرباء", pOkEau:"✅ عادت المياه", demo:"🤖 تجريبي",
+        maintenant:"الآن", min:m => `منذ ${m} د`, h:h => `منذ ${h} س`, cles:"⚠️ أضف مفاتيح Supabase في index.html" },
+  fr: { dir:"ltr", titre:"Courant & Eau", sous:"Où sont les coupures d'électricité et d'eau à Nouakchott ?", enLigne:"en ligne",
+        signaler:"📢 Signaler une coupure", elec:"⚡ Pas de courant", eau:"💧 Pas d'eau",
+        etapes:"① Choisissez le type ② Touchez la carte à l'endroit exact ③ Envoyez → visible par tous en direct",
+        qElec:"⚡ Où est la coupure de courant ?", qEau:"💧 Où est la coupure d'eau ?", toucher:"👆 Touchez la carte à l'endroit exact",
+        deplacer:"✋ Vous pouvez déplacer le point", gps:"📍 Ma position", annuler:"Annuler", envoyer:"Envoyer ✓",
+        mes:"🧾 Mes signalements", aucun:"Aucun signalement pour l'instant.", recu:"✓ Reçu", retabli:"✅ Rétabli", fini:"✅ Rétabli",
+        mq:"🏘️ Moughataas", legende:"🟢 stable · 🟠 signalements · 🔴 coupure", qr:"📱 Scannez pour signaler depuis votre téléphone et partagez avec vos voisins",
+        merci:"✅ Merci ! Signalement reçu", merciOk:"✅ Merci ! Retour du service enregistré", hors:"📍 Hors de Nouakchott",
+        refus:"📍 Position indisponible — touchez la carte", nouveau:"Nouveau signalement à", retour:"Service rétabli à",
+        pElec:"⚡ Pas de courant", pEau:"💧 Pas d'eau", pOkElec:"✅ Courant rétabli", pOkEau:"✅ Eau rétablie", demo:"🤖 démo",
+        maintenant:"à l'instant", min:m => `il y a ${m} min`, h:h => `il y a ${h} h`, cles:"⚠️ Ajoute les clés Supabase dans index.html" },
+  en: { dir:"ltr", titre:"Power & Water", sous:"Where are the power and water outages in Nouakchott right now?", enLigne:"online",
+        signaler:"📢 Report an outage", elec:"⚡ No power", eau:"💧 No water",
+        etapes:"① Pick the type ② Tap the exact spot on the map ③ Send → everyone sees it live",
+        qElec:"⚡ Where is the power outage?", qEau:"💧 Where is the water outage?", toucher:"👆 Tap the exact spot on the map",
+        deplacer:"✋ You can drag the pin", gps:"📍 My location", annuler:"Cancel", envoyer:"Send ✓",
+        mes:"🧾 My reports", aucun:"No reports yet.", recu:"✓ Received", retabli:"✅ Restored", fini:"✅ Restored",
+        mq:"🏘️ Districts", legende:"🟢 stable · 🟠 reports · 🔴 outage", qr:"📱 Scan to report from your phone and share with your neighbors",
+        merci:"✅ Thanks! Report received", merciOk:"✅ Thanks! Service restored", hors:"📍 Outside Nouakchott",
+        refus:"📍 Location unavailable — tap the map", nouveau:"New report in", retour:"Service restored in",
+        pElec:"⚡ No power", pEau:"💧 No water", pOkElec:"✅ Power restored", pOkEau:"✅ Water restored", demo:"🤖 demo",
+        maintenant:"just now", min:m => `${m} min ago`, h:h => `${h} h ago`, cles:"⚠️ Add Supabase keys in index.html" }
+};
 const AR = { "Tevragh Zeina":"تفرغ زينة", "Ksar":"لكصر", "Teyarett":"تيارت", "Dar Naim":"دار النعيم",
              "Toujounine":"توجنين", "Arafat":"عرفات", "El Mina":"الميناء", "Sebkha":"السبخة", "Riyad":"الرياض" };
-const BORNES = { latMin:17.90, latMax:18.25, lngMin:-16.10, lngMax:-15.80 };
-const H = 36e5;
+let lang = "ar";
+try { lang = localStorage.getItem("lang") || "ar"; } catch {}
+const t = k => T[lang][k];
+const nomQ = n => lang === "ar" ? AR[n] : n;
 
-let quartiers = [];
-let reports = [];
+// ---------- État ----------
+const EMOJI = { electricite:"⚡", eau:"💧" };
+const B = { latMin:17.90, latMax:18.25, lngMin:-16.10, lngMax:-15.80 };
+const H = 36e5;
+const $ = id => document.getElementById(id);
+let quartiers = [], reports = [], typeChoisi = null, choix = null, apercu = null, enChoix = false;
 const ids = new Set();
-let typeChoisi = null;
-let retabliChoisi = false;
+const lire = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let mes = lire("mes");             // ids de mes signalements
+let retablis = lire("retablis");   // ids de mes coupures déjà marquées rétablies
 
 // ---------- Carte ----------
-const LIMITES = L.latLngBounds([BORNES.latMin, BORNES.lngMin], [BORNES.latMax, BORNES.lngMax]);
-const map = L.map("map", {
-  maxBounds: LIMITES.pad(0.05), maxBoundsViscosity: 1, minZoom: 11
-}).setView([18.0858, -15.9785], 12);
-const plan = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-  maxZoom: 19, subdomains: "abcd", bounds: LIMITES.pad(0.5),
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
-}).addTo(map);
-const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-  maxZoom: 19, maxNativeZoom: 18, bounds: LIMITES.pad(0.5),
-  attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, GIS User Community"
-});
-L.control.layers({ "🗺️ Plan": plan, "🛰️ Satellite": satellite }, null, { collapsed: false }).addTo(map);
+const plan = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+  { subdomains:"abcd", maxZoom:20, attribution:"© OpenStreetMap © CARTO" });
+const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom:19, attribution:"Imagery © Esri" });
+const map = L.map("map", { layers:[plan], minZoom:11, maxBounds:[[B.latMin,B.lngMin],[B.latMax,B.lngMax]], maxBoundsViscosity:1 })
+  .setView([18.0858, -15.9785], 12);
+L.control.layers({ "🗺️ Plan":plan, "🛰️ Satellite":sat }, null, { position:"topleft" }).addTo(map);
 const couche = L.layerGroup().addTo(map);
 setTimeout(() => map.invalidateSize(), 300);
 
-// ---------- Bandeau d'aide (fermable, mémorisé) ----------
-const elAide = document.getElementById("aide");
-try { if (localStorage.getItem("aide-fermee")) elAide.hidden = true; } catch {}
-document.getElementById("fermer-aide").addEventListener("click", () => {
-  elAide.hidden = true;
-  try { localStorage.setItem("aide-fermee", "1"); } catch {}
-  map.invalidateSize();
-});
-
 const age = r => Date.now() - new Date(r.created_at).getTime();
-
+const ok = r => r.statut === "retabli";
+const dans = (a, b) => a >= B.latMin && a <= B.latMax && b >= B.lngMin && b <= B.lngMax;
 function depuis(r) {
   const m = Math.round(age(r) / 6e4);
-  if (m < 1) return "الآن · à l'instant";
-  if (m < 60) return `منذ ${m} د · il y a ${m} min`;
-  const h = Math.round(m / 60);
-  return `منذ ${h} س · il y a ${h} h`;
+  return m < 1 ? t("maintenant") : m < 60 ? t("min")(m) : t("h")(Math.round(m / 60));
 }
+const libelle = r => ok(r) ? (r.type === "electricite" ? t("pOkElec") : t("pOkEau")) : (r.type === "electricite" ? t("pElec") : t("pEau"));
 
-const t0 = r => new Date(r.created_at).getTime();
-
-function fmtDuree(ms) {
-  const m = Math.max(1, Math.round(ms / 6e4));
-  if (m < 60) return `${m} د · ${m} min`;
-  const h = Math.floor(m / 60), mm = m % 60;
-  return mm ? `${h} س ${mm} د · ${h} h ${mm}` : `${h} س · ${h} h`;
+function ajouterPoint(r, nouveau = false) {
+  const cls = `${ok(r) ? "ok" : r.type} ${nouveau ? "nouveau" : age(r) > 6 * H ? "vieux" : ""}`;
+  L.marker([r.lat, r.lng], { icon:L.divIcon({ className:"pin-wrap", html:`<div class="pin ${cls}">${ok(r) ? "✅" : EMOJI[r.type]}</div>`,
+    iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-12] }) })
+   .addTo(couche)
+   .bindPopup(`<b>${libelle(r)}</b><br>${nomQ(r.quartier)}<br><small>${depuis(r)}</small>${r.bot ? `<br>${t("demo")}` : ""}`);
 }
+function redessiner() { couche.clearLayers(); reports.forEach(r => ajouterPoint(r)); }
 
-// Coupures encore actives d'un quartier/type : celles signalées après le dernier « rétabli »
-function coupuresActives(nom, type, liste = reports) {
-  const duQT = liste.filter(r => r.quartier === nom && r.type === type && age(r) < 24 * H);
-  const dernierOk = Math.max(0, ...duQT.filter(r => r.retabli).map(t0));
-  return duQT.filter(r => !r.retabli && t0(r) > dernierOk);
-}
-
-// Durée de la coupure terminée par le rétabli r (premier signalement actif → r)
-function dureeCoupure(r) {
-  const avant = reports.filter(x => x !== r && t0(x) < t0(r));
-  const actives = coupuresActives(r.quartier, r.type, avant);
-  return actives.length ? t0(r) - Math.min(...actives.map(t0)) : null;
-}
-
-function ajouterPoint(r, anime = false) {
-  const a = age(r);
-  const opacite = a < H ? 0.95 : a < 6 * H ? 0.7 : 0.4;
-  const cls = `pin ${r.type === "eau" ? "eau" : "elec"}${r.retabli ? " ok" : ""}${anime ? " nouveau" : ""}`;
-  const emoji = r.retabli ? "✅" : r.type === "eau" ? "💧" : "⚡";
-  const m = L.marker([r.lat, r.lng], {
-    icon: L.divIcon({ className: "", html: `<div class="${cls}" style="opacity:${opacite}">${emoji}</div>`,
-                      iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16] }),
-    zIndexOffset: anime ? 1000 : 0
-  }).addTo(couche);
-  const titre = r.retabli
-    ? (r.type === "electricite" ? "✅ عادت الكهرباء · Courant rétabli" : "✅ عاد الماء · Eau rétablie")
-    : (r.type === "electricite" ? "⚡ لا كهرباء · Pas de courant" : "💧 لا ماء · Pas d'eau");
-  const duree = r.retabli ? dureeCoupure(r) : null;
-  m.bindPopup(
-    `<b>${titre}</b><br>` +
-    `${AR[r.quartier] || ""} · ${r.quartier}<br><small>${depuis(r)}</small>` +
-    (duree ? `<br>⏱️ دام الانقطاع ${fmtDuree(duree)}` : "") +
-    (r.bot ? `<br><span class="badge">🤖 démo</span>` : "")
-  );
-}
-
-// ---------- Cartes des moughataas ----------
+// ---------- Panneaux ----------
 function majCartes() {
+  const jour = reports.filter(r => age(r) < 24 * H);
+  $("nb-elec").textContent = jour.filter(r => !ok(r) && r.type === "electricite").length;
+  $("nb-eau").textContent = jour.filter(r => !ok(r) && r.type === "eau").length;
+  $("nb-ok").textContent = jour.filter(ok).length;
   const stats = quartiers.map(q => {
-    const elec = coupuresActives(q.nom, "electricite");
-    const eau = coupuresActives(q.nom, "eau");
-    const recent = [...elec, ...eau].filter(r => age(r) < 3 * H).length;
-    const ok = reports.filter(r => r.retabli && r.quartier === q.nom && age(r) < 3 * H).length;
-    return {
-      q, recent, ok, elec: elec.length, eau: eau.length,
-      etat: recent >= 3 ? "rouge" : recent >= 1 ? "orange" : "vert"
-    };
-  }).sort((a, b) => b.recent - a.recent || (b.elec + b.eau) - (a.elec + a.eau));
-
-  document.getElementById("cartes").innerHTML = stats.map(s => `
-    <button class="carte ${s.etat}" data-q="${s.q.nom}">
-      <div><b>${AR[s.q.nom]}</b><small>${s.q.nom}</small></div>
-      <div class="chiffres">⚡ ${s.elec} · 💧 ${s.eau}${s.ok ? ` · ✅ ${s.ok}` : ""}<small>${s.recent} / 3h · ${s.elec + s.eau} / 24h</small></div>
-    </button>`).join("");
-
-  const coupures24 = reports.filter(r => !r.retabli && age(r) < 24 * H);
-  document.getElementById("n-elec").textContent = coupures24.filter(r => r.type === "electricite").length;
-  document.getElementById("n-eau").textContent = coupures24.filter(r => r.type === "eau").length;
-
-  const total = reports.filter(r => age(r) < 24 * H).length;
-  document.getElementById("total").textContent = `${total} بلاغًا في آخر 24 ساعة · ${total} signalements en 24 h`;
+    const d = jour.filter(r => r.quartier === q.nom);
+    const r3 = d.filter(r => age(r) < 3 * H);
+    const n = Math.max(0, r3.filter(r => !ok(r)).length - r3.filter(ok).length);
+    return { q, n, e:d.filter(r => !ok(r) && r.type === "electricite").length, w:d.filter(r => !ok(r) && r.type === "eau").length,
+             etat: n >= 3 ? "rouge" : n >= 1 ? "orange" : "vert" };
+  }).sort((a, b) => b.n - a.n || (b.e + b.w) - (a.e + a.w));
+  $("cartes").innerHTML = stats.map(s => `<button class="mq ${s.etat}" data-q="${s.q.nom}">
+      <b>${nomQ(s.q.nom)}</b><span>⚡ ${s.e} · 💧 ${s.w} <small>· ${s.n}/3h</small></span></button>`).join("");
 }
 
-document.getElementById("cartes").addEventListener("click", e => {
-  const b = e.target.closest(".carte");
-  if (!b) return;
-  const q = quartiers.find(x => x.nom === b.dataset.q);
+function majMes() {
+  const liste = reports.filter(r => mes.includes(r.id)).sort((a, b) => b.id - a.id);
+  $("mes").innerHTML = liste.length ? liste.map(r => `
+    <div class="mien">
+      <div class="pin ${ok(r) ? "ok" : r.type}">${ok(r) ? "✅" : EMOJI[r.type]}</div>
+      <div class="info"><b>${libelle(r)}</b><small>${nomQ(r.quartier)} · ${depuis(r)}</small><span class="recu">${t("recu")}</span></div>
+      ${!ok(r) && !retablis.includes(r.id) ? `<button class="b-ok" data-id="${r.id}">${t("retabli")}</button>` : ""}
+    </div>`).join("") : `<div class="vide">${t("aucun")}</div>`;
+}
+
+function appliquerLangue() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = T[lang].dir;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelector(".b-elec").textContent = t("elec");
+  document.querySelector(".b-eau").textContent = t("eau");
+  $("gps").textContent = t("gps");
+  document.querySelectorAll(".langues button").forEach(b => b.classList.toggle("actif", b.dataset.l === lang));
+  if (enChoix) { $("question").textContent = typeChoisi === "electricite" ? t("qElec") : t("qEau"); $("consigne").textContent = choix ? t("deplacer") : t("toucher"); }
+  const val = $("quartier").value;
+  $("quartier").innerHTML = quartiers.map(q => `<option value="${q.nom}">${nomQ(q.nom)}</option>`).join("");
+  if (val) $("quartier").value = val;
+  redessiner(); majCartes(); majMes();
+}
+document.querySelectorAll(".langues button").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.l; try { localStorage.setItem("lang", lang); } catch {} appliquerLangue();
+}));
+
+$("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=" + encodeURIComponent(location.origin + location.pathname);
+
+$("cartes").addEventListener("click", e => {
+  const b = e.target.closest(".mq"); const q = b && quartiers.find(x => x.nom === b.dataset.q);
   if (q) map.flyTo([q.lat, q.lng], 14);
 });
 
 // ---------- Chargement ----------
 async function charger() {
-  if (SUPABASE_URL.includes("COLLE")) {
-    toast("⚠️ Ajoute SUPABASE_URL et SUPABASE_KEY dans index.html", "erreur");
-    return;
-  }
+  if (SUPABASE_URL.includes("COLLE")) { toast(t("cles"), "erreur"); return; }
   const hier = new Date(Date.now() - 24 * H).toISOString();
   const [rq, rr] = await Promise.all([
     db.from("quartiers").select("*"),
     db.from("reports").select("*").gte("created_at", hier).order("created_at").limit(1000)
   ]);
-  if (rq.error || rr.error) {
-    console.error(rq.error || rr.error);
-    toast("⚠️ Erreur Supabase : " + (rq.error || rr.error).message, "erreur");
-    return;
-  }
-  quartiers = rq.data;
-  reports = rr.data;
-  couche.clearLayers();
-  reports.forEach(r => { ids.add(r.id); ajouterPoint(r); });
-  majCartes();
-  remplirSelect();
+  const err = rq.error || rr.error;
+  if (err) { console.error(err); toast("⚠️ Supabase : " + err.message, "erreur"); return; }
+  quartiers = rq.data; reports = rr.data;
+  reports.forEach(r => ids.add(r.id));
+  appliquerLangue();
 }
 
-// ---------- Signaler : choisir l'endroit sur la carte ----------
-const elChoix = document.getElementById("choix");
-const elCoords = document.getElementById("coords");
-const elSelect = document.getElementById("select-quartier");
-const elEnvoyer = document.getElementById("envoyer");
-const elGps = document.getElementById("gps");
-const AIDE = "👆 المس الخريطة لتحديد المكان · Touchez la carte pour placer le repère";
-const TXT_GPS = "📍 موقعي · Ma position";
-let repere = null;   // marqueur déplaçable
-let point = null;    // dernier point valide { lat, lng }
-
-const dansNouakchott = (lat, lng) =>
-  lat >= BORNES.latMin && lat <= BORNES.latMax && lng >= BORNES.lngMin && lng <= BORNES.lngMax;
-
-function remplirSelect() {
-  elSelect.innerHTML = quartiers
-    .map(q => `<option value="${q.nom}">${AR[q.nom] || q.nom} · ${q.nom}</option>`).join("");
-}
-
-function plusProche(lat, lng) {
-  const k = Math.cos(lat * Math.PI / 180);
-  let best = null, dMin = Infinity;
-  for (const q of quartiers) {
-    const d = (q.lat - lat) ** 2 + ((q.lng - lng) * k) ** 2;
-    if (d < dMin) { dMin = d; best = q; }
-  }
+// ---------- Signaler ----------
+function plusProche(a, b) {
+  let best = quartiers[0], d = Infinity;
+  for (const q of quartiers) { const x = (q.lat - a) ** 2 + (q.lng - b) ** 2; if (x < d) { d = x; best = q; } }
   return best;
 }
-
-const hors = () => toast("⛔ خارج نواكشوط · Point hors de Nouakchott", "erreur");
-
-function placer(lat, lng, precision) {
-  if (!dansNouakchott(lat, lng)) {
-    hors();
-    if (repere && point) repere.setLatLng(point);   // on remet le repère au dernier point valide
-    return false;
-  }
-  point = { lat, lng };
-  if (!repere) {
-    repere = L.marker([lat, lng], {
-      draggable: true, autoPan: true,
-      icon: L.divIcon({ className: "", html: '<div class="repere">📍</div>', iconSize: [34, 34], iconAnchor: [17, 32] })
-    }).addTo(map);
-    repere.on("dragend", () => { const p = repere.getLatLng(); placer(p.lat, p.lng); });
-  } else {
-    repere.setLatLng([lat, lng]);
-  }
-  const q = plusProche(lat, lng);
-  if (q) elSelect.value = q.nom;
-  elCoords.innerHTML = `📍 <bdi dir="ltr">${lat.toFixed(5)}, ${lng.toFixed(5)}` +
-    (precision ? ` ±${Math.round(precision)} m` : "") + `</bdi> · اسحب للتعديل · glissez pour ajuster`;
-  elEnvoyer.disabled = !elSelect.value;
-  return true;
+function ouvrir(type) {
+  typeChoisi = type; enChoix = true; choix = null;
+  if (apercu) { map.removeLayer(apercu); apercu = null; }
+  document.body.classList.add("pick");
+  $("formulaire").hidden = false;
+  $("question").textContent = type === "electricite" ? t("qElec") : t("qEau");
+  $("consigne").textContent = t("toucher");
+  $("envoyer").disabled = true;
+  if (window.innerWidth < 860) $("map").scrollIntoView({ behavior:"smooth" });
 }
-
-function choisirType(type) {
-  typeChoisi = type;
-  document.querySelectorAll("#ligne-type button")
-    .forEach(b => b.classList.toggle("actif", b.dataset.t === type));
+function fermer() {
+  enChoix = false; choix = null;
+  if (apercu) { map.removeLayer(apercu); apercu = null; }
+  document.body.classList.remove("pick");
+  $("formulaire").hidden = true;
 }
-
-function entrerChoix(type, retabli = false) {
-  if (typeChoisi) quitterChoix();
-  retabliChoisi = retabli;
-  choisirType(type);
-  document.getElementById("titre-choix").textContent = retabli
-    ? "✅ ما الذي عاد؟ وأين؟ · Qu'est-ce qui est rétabli, et où ?"
-    : type === "electricite"
-      ? "⚡ أين انقطعت الكهرباء؟ · Où est la coupure ?"
-      : "💧 أين انقطع الماء؟ · Où est la coupure d'eau ?";
-  document.getElementById("ligne-type").hidden = !retabli;
-  elCoords.textContent = AIDE;
-  const theme = retabli ? "ok" : type === "eau" ? "eau" : "";
-  elChoix.classList.remove("eau", "ok");
-  if (theme) elChoix.classList.add(theme);
-  document.body.classList.add("choix");
-  if (theme) document.body.classList.add(theme);
-  elChoix.hidden = false;
-  map.closePopup();
-  document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+function placer(a, b) {
+  if (!dans(a, b)) { toast(t("hors"), "erreur"); return; }
+  choix = { lat:a, lng:b };
+  if (!apercu) {
+    apercu = L.marker([a, b], { draggable:true, zIndexOffset:1000, icon:L.divIcon({ className:"pin-wrap",
+      html:`<div class="pin ${typeChoisi} apercu">${EMOJI[typeChoisi]}</div>`, iconSize:[42,42], iconAnchor:[21,21] }) }).addTo(map);
+    apercu.on("dragend", () => { const p = apercu.getLatLng(); dans(p.lat, p.lng) ? placer(p.lat, p.lng) : apercu.setLatLng([choix.lat, choix.lng]); });
+  } else apercu.setLatLng([a, b]);
+  if (quartiers.length) $("quartier").value = plusProche(a, b).nom;
+  $("consigne").textContent = t("deplacer");
+  $("envoyer").disabled = false;
 }
-
-function quitterChoix() {
-  typeChoisi = null;
-  retabliChoisi = false;
-  point = null;
-  if (repere) { repere.remove(); repere = null; }
-  elChoix.hidden = true;
-  elEnvoyer.disabled = true;
-  document.body.classList.remove("choix", "eau", "ok");
-}
-
-document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () =>
-  entrerChoix(b.dataset.type || "electricite", "retabli" in b.dataset)));
-document.getElementById("ligne-type").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (b) choisirType(b.dataset.t);
-});
-map.on("click", e => { if (typeChoisi) placer(e.latlng.lat, e.latlng.lng); });
-
-elGps.addEventListener("click", () => {
-  if (!navigator.geolocation) { toast("⚠️ GPS indisponible", "erreur"); return; }
-  elGps.disabled = true;
-  elGps.textContent = "⏳ ...";
-  const fin = () => { elGps.disabled = false; elGps.textContent = TXT_GPS; };
+map.on("click", e => { if (enChoix) placer(e.latlng.lat, e.latlng.lng); });
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.type)));
+$("annuler").addEventListener("click", fermer);
+$("gps").addEventListener("click", () => {
+  if (!navigator.geolocation) return toast(t("refus"), "erreur");
   navigator.geolocation.getCurrentPosition(p => {
-    fin();
-    if (!typeChoisi) return;
-    const { latitude: lat, longitude: lng, accuracy } = p.coords;
-    if (placer(lat, lng, accuracy)) map.flyTo([lat, lng], 16);
-  }, err => {
-    fin();
-    console.error(err);
-    toast("⚠️ تعذر تحديد الموقع · Position introuvable", "erreur");
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    placer(p.coords.latitude, p.coords.longitude);
+    if (choix) map.flyTo([choix.lat, choix.lng], 16);
+  }, () => toast(t("refus"), "erreur"), { enableHighAccuracy:true, timeout:8000, maximumAge:30000 });
 });
 
-elSelect.addEventListener("change", () => { elEnvoyer.disabled = !point || !elSelect.value; });
-document.getElementById("annuler").addEventListener("click", quitterChoix);
-document.addEventListener("keydown", e => { if (e.key === "Escape" && typeChoisi) quitterChoix(); });
-elEnvoyer.addEventListener("click", envoyer);
-
-async function envoyer() {
-  if (!point || !elSelect.value || !typeChoisi) return;
-  if (!dansNouakchott(point.lat, point.lng)) { hors(); return; }
-  elEnvoyer.disabled = true;
-  const pos = point;
-  const ligne = { type: typeChoisi, quartier: elSelect.value, lat: pos.lat, lng: pos.lng };
-  if (retabliChoisi) ligne.retabli = true;
-  const { error } = await db.from("reports").insert(ligne);
-  if (error) {
-    console.error(error);
-    toast("⚠️ " + error.message, "erreur");
-    elEnvoyer.disabled = false;
-    return;
-  }
-  toast("✅ شكرًا! تم تسجيل بلاغك · Merci, signalement enregistré");
-  quitterChoix();
-  map.flyTo([pos.lat, pos.lng], 15);
+async function inserer(r) {
+  const { data, error } = await db.from("reports").insert(r).select().single();
+  if (error) { console.error(error); toast("⚠️ " + error.message, "erreur"); return null; }
+  mes.push(data.id); ecrire("mes", mes);
+  if (!ids.has(data.id)) { ids.add(data.id); reports.push(data); ajouterPoint(data, true); }
+  majCartes(); majMes();
+  return data;
 }
 
-// ---------- Realtime : nouveaux signalements ----------
-db.channel("signalements")
-  .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports" }, ({ new: r }) => {
-    if (ids.has(r.id)) return;
-    ids.add(r.id);
-    reports.push(r);
-    ajouterPoint(r, true);
-    majCartes();
-    if (r.retabli) {
-      const d = dureeCoupure(r);
-      toast(`✅ ${r.type === "electricite" ? "⚡ عادت الكهرباء" : "💧 عاد الماء"} في ${AR[r.quartier]} · ` +
-            `${r.type === "electricite" ? "Courant rétabli" : "Eau rétablie"} à ${r.quartier}` +
-            (d ? ` · ⏱️ ${fmtDuree(d)}` : "") + (r.bot ? " 🤖" : ""));
-    } else {
-      toast(`${r.type === "electricite" ? "⚡" : "💧"} بلاغ جديد من ${AR[r.quartier]} · Nouveau signalement à ${r.quartier}${r.bot ? " 🤖" : ""}`);
-    }
-  })
-  .subscribe();
+$("envoyer").addEventListener("click", async () => {
+  if (!choix) return;
+  $("envoyer").disabled = true;
+  const d = await inserer({ type:typeChoisi, quartier:$("quartier").value, lat:choix.lat, lng:choix.lng });
+  if (!d) { $("envoyer").disabled = false; return; }
+  fermer();
+  toast(t("merci"));
+  map.flyTo([d.lat, d.lng], 15);
+});
 
-// ---------- Presence : visiteurs en ligne ----------
-const salle = db.channel("salle", { config: { presence: { key: crypto.randomUUID() } } });
-salle
-  .on("presence", { event: "sync" }, () => {
-    document.getElementById("presence").textContent = Object.keys(salle.presenceState()).length;
-  })
-  .subscribe(async s => { if (s === "SUBSCRIBED") await salle.track({ depuis: Date.now() }); });
+$("mes").addEventListener("click", async e => {
+  const b = e.target.closest(".b-ok"); if (!b) return;
+  const r = reports.find(x => x.id === Number(b.dataset.id)); if (!r) return;
+  b.disabled = true;
+  const d = await inserer({ type:r.type, quartier:r.quartier, lat:r.lat, lng:r.lng, statut:"retabli" });
+  if (d) { retablis.push(r.id); ecrire("retablis", retablis); majMes(); toast(t("merciOk")); } else b.disabled = false;
+});
+
+// ---------- Realtime ----------
+db.channel("signalements")
+  .on("postgres_changes", { event:"INSERT", schema:"public", table:"reports" }, ({ new:r }) => {
+    if (ids.has(r.id)) return;
+    ids.add(r.id); reports.push(r); ajouterPoint(r, true); majCartes(); majMes();
+    toast(`${ok(r) ? "✅ " + t("retour") : EMOJI[r.type] + " " + t("nouveau")} ${nomQ(r.quartier)}${r.bot ? " 🤖" : ""}`);
+  }).subscribe();
+
+// ---------- Presence ----------
+const salle = db.channel("salle", { config:{ presence:{ key:crypto.randomUUID() } } });
+salle.on("presence", { event:"sync" }, () => { $("presence").textContent = Object.keys(salle.presenceState()).length; })
+     .subscribe(async s => { if (s === "SUBSCRIBED") await salle.track({ t:Date.now() }); });
 
 // ---------- Notifications ----------
 function toast(msg, cls = "") {
-  const zone = document.getElementById("toasts");
-  while (zone.children.length >= 3) zone.firstChild.remove();
+  const z = $("toasts");
+  while (z.children.length >= 3) z.firstChild.remove();
   const d = document.createElement("div");
-  d.className = "toast " + cls;
-  d.textContent = msg;
-  zone.appendChild(d);
-  setTimeout(() => d.classList.add("out"), 3600);
-  setTimeout(() => d.remove(), 4200);
+  d.className = "toast " + cls; d.textContent = msg; z.appendChild(d);
+  setTimeout(() => d.classList.add("out"), 3600); setTimeout(() => d.remove(), 4200);
 }
 
-// ---------- QR code « Scanne pour signaler » ----------
-async function afficherQR() {
-  try {
-    const { toDataURL } = await import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm");
-    const url = location.origin + location.pathname;
-    const elQr = document.getElementById("qr");
-    elQr.querySelector("img").src = await toDataURL(url, { margin: 1, width: 220, errorCorrectionLevel: "M" });
-    elQr.hidden = false;
-    elQr.addEventListener("click", () => elQr.classList.toggle("grand"));
-  } catch (e) {
-    console.error("QR code :", e);   // pas bloquant : le reste de l'app fonctionne
-  }
-}
-
+appliquerLangue();
 charger();
-afficherQR();
-setInterval(majCartes, 60000);
+setInterval(() => { majCartes(); majMes(); }, 60000);
 </script>
 </body>
 </html>
